@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Altar gótico com sacrário — projeto</title>
+<meta name="claude:search" content="Projeto de execução de um altar gótico com retábulo e sacrário, em sarrafeado de currupixá e cedro rosa, feito a partir de um modelo 3D: vista explodida com balões e ferragens, fichas com o desenho de cada peça, moldes de entalhe em tamanho real para imprimir em A4 e mapas de relevo para CNC, plano de corte e montagem passo a passo. A segunda aba simula o orçamento e compara preços de lojas. Parece uma prancha técnica de marcenaria.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="viewer.css?v=16">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#dedfd3,#141612);--paper:light-dark(#f3f2ea,#1d201b);--ink:light-dark(#1b1d19,#e9e7dc);
+  --mute:light-dark(#5c6056,#a3a698);--line:light-dark(#b9bbad,#3a3e35);--acc:light-dark(#d9481f,#ff7b4f);
+  --wood:light-dark(#8a4f2a,#d49a6a);--ok:light-dark(#2f6b3a,#7fcf8c);--card:light-dark(#ecebe2,#22251f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;font-weight:700}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:6px}h3{font-size:21px;font-weight:600}
+p{margin:.3em 0 .8em}a{color:var(--acc)}
+button,input,select{font:inherit;color:inherit}
+input,select{font-size:16px;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{cursor:pointer;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--paper);padding:8px 14px;font-weight:600}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.band{padding-block:clamp(26px,4vw,56px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+header{background:var(--ink);color:var(--bg);padding:18px max(4vw,16px) 0}
+header .in{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:flex-end;justify-content:space-between}
+header p{opacity:.78;margin:4px 0 14px}
+nav{display:flex;gap:4px}
+nav a{display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border-radius:10px 10px 0 0;color:inherit;text-decoration:none;font-family:"Barlow Condensed";font-size:21px;font-weight:600;opacity:.7}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink);opacity:1}
+.tab[hidden]{display:none}
+/* seções */
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--mute);border-bottom:2px solid var(--ink);padding:6px 8px;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}
+td.n{font:700 18px "Barlow Condensed";white-space:nowrap}
+td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--card)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:50%;border:2.4px solid;vertical-align:-1px;margin-right:6px;background:var(--paper)}
+.tag{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:20px;padding:0 8px;white-space:nowrap}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-top:14px}
+.check{background:var(--paper);border-radius:10px;padding:14px 16px;border-left:5px solid var(--ok)}
+.check.warn{border-left-color:var(--acc)}
+.check b{font:600 19px "Barlow Condensed";display:block}
+.check p{margin:4px 0 0;font-size:15px}
+.big{font:700 clamp(30px,4vw,44px)/1 "Barlow Condensed";color:var(--acc)}
+.fichas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px;margin-top:12px;align-items:start}
+.ficha{background:var(--paper);border-radius:10px;padding:10px 12px;border-top:5px solid;display:grid;gap:4px}
+.ficha.done{opacity:.55}
+.ficha .h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ficha .h b{font:700 18px "Barlow Condensed"}
+.ficha .dims{font:600 20px "Barlow Condensed";font-variant-numeric:tabular-nums}
+.ficha .boxes{display:flex;flex-wrap:wrap;gap:4px}
+.ficha .boxes label{display:inline-grid;place-content:center;width:44px;height:44px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:13px;background:var(--bg)}
+.ficha .boxes input{position:absolute;opacity:0;pointer-events:none}
+.ficha .boxes label:has(input:checked){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ficha .boxes label:has(input:focus-visible){outline:3px solid var(--acc)}
+.prog{height:10px;background:var(--paper);border-radius:5px;overflow:hidden;margin:8px 0}
+.prog i{display:block;height:100%;background:var(--ok)}
+.matrow{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:14px 0 6px}
+.matrow label{display:grid;gap:2px;font-size:14px;color:var(--mute)}
+.matrow input{width:110px}
+.sheets{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:14px}
+.sheet{background:var(--paper);border-radius:10px;padding:10px}
+.sheet svg{width:100%;height:auto;display:block}
+.sheet .cap{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);margin-bottom:4px}
+.steps{display:grid;gap:8px;counter-reset:s;padding:0;margin:12px 0 0;list-style:none}
+.steps li{background:var(--paper);border-radius:10px;padding:12px 14px;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:start}
+.steps li .k{font:700 28px/1 "Barlow Condensed";color:var(--acc)}
+.steps li b{font:600 19px "Barlow Condensed"}
+.steps li p{margin:2px 0 0;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+/* orçamento */
+.bud{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){.bud{grid-template-columns:minmax(0,1fr)}}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:10px}
+.fields label{display:grid;gap:2px;font-size:14px;color:var(--mute)}
+.total{background:var(--ink);color:var(--bg);border-radius:14px;padding:20px}
+.total .price{font:700 clamp(40px,6vw,60px)/1 "Barlow Condensed"}
+.total small{display:block;opacity:.75;font-size:14px}
+.total .bars{margin-top:14px;display:grid;gap:6px}
+.total .bars div{display:grid;grid-template-columns:120px minmax(0,1fr) 90px;gap:8px;align-items:center;font-size:14px}
+.total .bars i{display:block;height:10px;border-radius:5px;background:var(--acc)}
+.total .bars span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+td input{min-height:38px;padding:4px 8px;width:100px}
+td select{min-height:38px;padding:4px 6px;max-width:210px}
+.best,.best a{color:var(--ok);font-weight:700}
+.small{font-size:14px;color:var(--mute)}
+details{background:var(--paper);border-radius:10px;padding:10px 14px;margin-top:10px}
+summary{cursor:pointer;font-weight:600}
+
+/* fichas das peças */
+.prow{justify-content:space-between;margin-top:14px}
+.ptitle{font:700 clamp(24px,3vw,32px)/1.1 "Barlow Condensed"}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 18px}
+.filters button{border-radius:30px;padding:8px 18px;background:var(--paper)}
+.filters button.on{background:var(--ink);color:var(--bg)}
+.filters .sep{width:1px;background:var(--line);margin:0 4px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.pc{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px}
+.pc.done{opacity:.6}
+.pc .thumb{background:var(--card);border-radius:10px;aspect-ratio:16/9;display:grid;place-items:center;overflow:hidden;cursor:pointer}
+.pc .thumb img,.pc .thumb svg{max-width:92%;max-height:92%;display:block}
+.pc .ph{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.pc h3{font-size:24px;font-weight:700}
+.pc .grp{font-size:15px;color:var(--mute)}
+.qty{background:#f2c230;color:#1b1d19;font:700 18px/1 "Barlow Condensed";padding:7px 10px;border-radius:8px;white-space:nowrap}
+.dm{display:grid;grid-template-columns:auto auto auto auto auto auto;justify-content:start;align-items:baseline;column-gap:6px}
+.dm b{font:700 clamp(28px,3vw,34px)/1 "Barlow Condensed";font-variant-numeric:tabular-nums}
+.dm i{font-style:normal;color:var(--mute);font-size:20px}
+.dm em{font-style:normal;color:var(--mute);font-size:16px}
+.dm span{grid-row:2;font-size:13px;color:var(--mute);text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);border-radius:30px;padding:3px 11px;font-size:14px;background:var(--bg);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.chip.hl{border:2px solid #f2c230}
+button.chip{min-height:30px;font-weight:500;cursor:pointer}
+.cutl{font-size:14px;margin:0;padding-left:18px}
+.boxes{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.boxes label{display:inline-grid;place-content:center;min-width:44px;height:44px;padding:0 8px;border:1.5px dashed var(--mute);border-radius:8px;cursor:pointer;font:600 16px "Barlow Condensed";background:var(--bg)}
+.boxes input{position:absolute;opacity:0;pointer-events:none}
+.boxes label:has(input:checked){background:var(--ok);color:#fff;border:1.5px solid var(--ok)}
+.boxes label:has(input:focus-visible){outline:3px solid var(--acc)}
+.boxes .small{margin-left:6px}
+.pc details{margin:0;padding:6px 10px;background:var(--bg)}
+.pc details p{font-size:15px;margin:6px 0 2px}
+.pc .go{align-self:flex-start;margin-top:auto}
+.stats{display:flex;flex-wrap:wrap;gap:18px 48px;margin:22px 0 6px}
+.stats div b{display:block;font:700 clamp(34px,4vw,46px)/1 "Barlow Condensed"}
+.stats div span{font-size:15px;color:var(--mute)}
+.sheet .cap b{color:var(--ink)}
+.sheets.boards{grid-template-columns:minmax(0,1fr)}
+.steps .sp{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.steps .sp img{height:44px;width:auto;background:var(--card);border-radius:6px;padding:2px}
+
+/* entalhes */
+.carves{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:16px;margin-top:20px}
+.cv{background:var(--paper);color:var(--ink);border-radius:14px;padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px}
+.cvimgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.cvimgs figure{margin:0;background:#fff;border-radius:8px;aspect-ratio:3/4;display:grid;place-items:center;overflow:hidden;position:relative;cursor:zoom-in}
+.cvimgs img{max-width:94%;max-height:86%;display:block}
+.cvimgs figcaption{position:absolute;left:0;right:0;bottom:0;font-size:12px;text-align:center;background:#fffd;color:#333;padding:1px 0}
+.cvimgs .wait{font-size:13px;color:#777}
+.cv h3{font-size:22px}
+.cv .ph{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.cv dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;margin:0;font-size:15px}
+.cv dt{color:var(--mute)}.cv dd{margin:0;font-weight:600}
+.cv .note{font-size:14px;color:var(--mute);margin:0}
+.cv details.traco{border-top:1px solid #0002;padding-top:6px}
+.cv details.traco summary{cursor:pointer;font-weight:700;font-size:16px;min-height:32px;display:flex;align-items:center}
+.cv table.radii{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}
+.cv table.radii th{text-align:left;color:var(--mute);font-weight:600;border-bottom:1px solid #0003;padding:3px 6px 3px 0}
+.cv table.radii td{border-bottom:1px solid #0001;padding:4px 6px 4px 0;vertical-align:top}
+.cv table.radii td:nth-child(2){font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cv details.traco ol.how{font-size:14px}
+.lbx{position:fixed;inset:0;background:#0009;z-index:20;display:grid;place-items:center;padding:12px}
+.lbx[hidden]{display:none}
+.lbxc{background:var(--bg);color:var(--ink);border-radius:14px;width:min(1100px,100%);max-height:calc(100vh - 24px);overflow:auto;padding:14px 18px 20px}
+.lbxh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;position:sticky;top:-14px;background:var(--bg);padding:8px 0;z-index:1}
+.lbxh h2{font-size:clamp(22px,3vw,30px);margin:0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px;margin-top:12px}
+.tile{background:var(--paper);border-radius:10px;padding:8px;display:grid;gap:6px}
+.tile img{width:100%;height:auto;display:block;border:1px solid var(--line);background:#fff}
+.tile b{font:700 18px "Barlow Condensed"}
+.hmap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:18px;align-items:start}
+@media(max-width:760px){.hmap{grid-template-columns:minmax(0,1fr)}}
+.hmap img{width:100%;height:auto;display:block;background:#000;border-radius:8px}
+.grad{height:14px;border-radius:7px;background:linear-gradient(90deg,#000,#fff);border:1px solid var(--line)}
+ol.how{padding-left:20px;margin:8px 0}ol.how li{margin:3px 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.stack td.num{text-align:start}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="in">
+    <div>
+      <h1>Altar gótico com sacrário</h1>
+      <p>1909 × 1716 × 896 mm · tampo a 1100 mm · sarrafeado de currupixá e cedro rosa maciço · frontal entalhado, retábulo e sacrário com chave</p>
+    </div>
+    <nav aria-label="Abas">
+      <a href="#projeto" id="t-projeto" aria-current="page">Projeto e corte</a>
+      <a href="#orcamento" id="t-orcamento">Orçamento</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="tab" id="projeto">
+  <div class="stagewrap">
+    <div class="tools" id="tools">
+      <div class="seg" role="group" aria-label="Montado ou explodido"><button id="mMont">Montado</button><button id="mExp" class="on">Explodido</button></div>
+      <label>Afastar <input type="range" id="exp" min="0" max="1" step="0.01" value="1" aria-label="Afastar as peças"></label>
+      <div class="seg"><button id="bStep" class="acc">▶ Passo a passo</button></div>
+      <div class="seg" role="group" aria-label="Vistas"><button id="v34" class="on">3D</button><button id="vF">Frente</button><button id="vS">Lado</button><button id="vT">Topo</button></div>
+      <div class="seg" role="group" aria-label="Estilo"><button id="sTex" class="on">Textura</button><button id="sLine">Traço</button></div>
+      <label class="ck"><input type="checkbox" id="bBal" checked> Balões</label>
+      <label class="ck"><input type="checkbox" id="bAx" checked> Eixos</label>
+      <label class="ck"><input type="checkbox" id="bHw" checked> Ferragens</label>
+      <div class="seg" role="group" aria-label="Zoom"><button id="zIn" aria-label="Aproximar">+</button><button id="zOut" aria-label="Afastar a câmera">−</button><button id="zFit" title="Enquadrar tudo" aria-label="Enquadrar tudo">⤢</button></div>
+    </div>
+    <div class="sheetx" id="sheet">
+      <div class="shead">
+        <div><h2>Vista explodida: altar gótico 1909 mm</h2><span>Medidas em mm: comprimento × largura × espessura</span></div>
+        <div class="r"><b id="sumline"></b><span>Des. ALT-1909 · Rev. B · escala livre</span></div>
+      </div>
+      <div class="sbody">
+        <ol class="plist" id="plistL" aria-label="Peças 1 a 21"></ol>
+        <div class="stage" id="stage">
+          <div class="load" id="load"><b id="loadmsg">Carregando o modelo 3D…</b><div class="bar"><i id="loadbar"></i></div><span class="small" id="loadsub">49,3 MB</span></div>
+          <div class="hint" id="hint">Arraste para girar · role para aproximar · clique numa peça para isolar</div>
+          <div class="legend" id="legend"></div>
+        </div>
+        <ol class="plist r" id="plistR" aria-label="Peças 22 a 38 e ferragens"></ol>
+      </div>
+    </div>
+  </div>
+
+  <div class="band" id="pecas"><div class="in">
+    <h2>Peças</h2>
+    <p class="small">Uma ficha por peça, com o desenho tirado do seu modelo. Marque cada unidade quando cortar. As peças de dentro (travessas, divisórias, caixas das alas) não existem na malha, então aparecem desenhadas como tábua.</p>
+    <div class="row prow"><b id="progtxt" class="ptitle"></b><span id="progpct" class="small"></span></div>
+    <div class="prog"><i id="progbar"></i></div>
+    <div class="filters" id="filters" role="group" aria-label="Filtrar peças"></div>
+    <div class="cards" id="cards"></div>
+    <div class="row" style="margin-top:14px"><button id="resetCuts">Desmarcar todas</button></div>
+    <h3 style="margin-top:34px">Verificações de medida</h3>
+    <div class="checks" id="checks"></div>
+  </div></div>
+
+  <div class="band" id="entalhes" style="background:var(--ink);color:var(--bg)"><div class="in">
+    <h2>Entalhes: moldes em tamanho real e mapas para CNC</h2>
+    <p style="max-width:70ch;opacity:.85">Os sete entalhes foram redesenhados <b>a compasso</b>, só com círculos, arcos e retas, pelas construções do livro "A Geometria do Gótico" (arcos equiláteros e lancetas, fólios pela regra do meio raio, arcos trilobados e a janela de duas lancetas). Cada cartão traz a tabela de raios e o passo a passo do traçado. O <b>molde</b> sai em folhas A4 em tamanho real, com o traço exato e os centros do compasso em vermelho. O <b>mapa de relevo</b> é para quando você tiver uma CNC: branco é a face, preto é o fundo.</p>
+    <div class="carves" id="carves"></div>
+  </div></div>
+
+  <div class="band" style="background:var(--card)"><div class="in">
+    <h2>Como cortar as chapas e tábuas</h2>
+    <p>Distribuição das peças já com a espessura da serra e o refilo. O cedro é desenhado em tábuas aparelhadas: ajuste o comprimento e a largura das tábuas da sua madeireira e o desenho se refaz na hora. Peça cortada aparece riscada.</p>
+    <div class="row"><button id="copyCuts" class="pri">Copiar lista de cortes</button><button id="copyCsv">Copiar como planilha (CSV)</button></div>
+    <div class="stats" id="stats"></div>
+    <div id="layouts"></div>
+  </div></div>
+
+  <div class="band"><div class="in">
+    <h2>Passo a passo da montagem</h2>
+    <p class="small">“Ver no 3D” anima o passo lá em cima: o que já foi montado fica fechado e as peças do passo entram no lugar, destacadas.</p>
+    <ol class="steps" id="steps"></ol>
+    <h2 style="margin-top:40px">Ferragens e consumíveis</h2>
+    <div class="scroll"><table class="stack" id="htable"></table></div>
+  </div></div>
+</section>
+
+<section class="tab" id="orcamento" hidden>
+  <div class="band"><div class="in bud">
+    <div>
+      <h2>Material</h2>
+      <p class="small" id="matsrc"></p>
+      <div class="scroll"><table class="stack" id="mtable"></table></div>
+      <p class="small" id="cedronote"></p>
+
+      <h2 style="margin-top:28px">Mão de obra</h2>
+      <div class="fields" id="labor"></div>
+
+      <h2 style="margin-top:28px">Custos e condições</h2>
+      <div class="fields">
+        <label>Serviço de CNC terceirizada (R$)<input type="number" id="cnc" value="0" min="0" step="10"></label>
+        <label>Cortina do sacrário (tecido) (R$)<input type="number" id="conopeu" value="0" min="0" step="10"></label>
+        <label>Frete do material (R$)<input type="number" id="frete" value="250" min="0" step="1"></label>
+        <label>Desgaste e energia (% da mão de obra)<input type="number" id="desg" value="8" min="0" step="0.5"></label>
+        <label>Lucro (%)<input type="number" id="lucro" value="30" min="0" step="1"></label>
+        <label>Impostos (% do preço)<input type="number" id="imp" value="6" min="0" step="0.5"></label>
+        <label>Desconto à vista (%)<input type="number" id="desc" value="5" min="0" step="0.5"></label>
+        <label>Parcelas<input type="number" id="parc" value="10" min="1" max="24" step="1"></label>
+        <label>Juros/taxa por parcela (% a.m.)<input type="number" id="juros" value="0" min="0" step="0.1"></label>
+        <label>Prazo de entrega (dias úteis)<input type="number" id="prazo" value="60" min="1" step="1"></label>
+        <label>Nome do cliente<input type="text" id="cliente" placeholder="ex.: Paróquia São José" autocomplete="off"></label>
+      </div>
+      <p class="small">Valores de mão de obra, frete e porcentagens são exemplos para começar: troque pelos seus. Se mandar entalhar em CNC, baixe as horas de “Entalhe à mão” (deixe umas 40 h para acabar e lixar) e coloque o valor da oficina.</p>
+    </div>
+    <div>
+      <div class="total" id="total"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="pri" id="copyWpp">Copiar orçamento para WhatsApp</button>
+        <button id="copyShop">Copiar lista de compras</button>
+      </div>
+    </div>
+  </div></div>
+  <div class="band" style="background:var(--card)"><div class="in">
+    <h2>Comparação de lojas</h2>
+    <p id="cmpsrc" class="small"></p>
+    <div class="scroll"><table id="ctable"></table></div>
+    <div class="checks" id="cmptotals"></div>
+  </div></div>
+</section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<div class="lbx" id="lbx" hidden role="dialog" aria-modal="true" aria-labelledby="lbxT"><div class="lbxc"><div class="lbxh"><h2 id="lbxT"></h2><button id="lbxX" aria-label="Fechar">✕</button></div><div id="lbxB"></div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>window.ALTAR_GLB = ['/_blob/6b2a702c729136710787dd1a6ced42ee', '/_blob/56c54f237c35a13a72eb86bfa2226dc7'];</script>
+<script src="data.js?v=16"></script>
+<script src="prices.js?v=16"></script>
+<script src="gothic.js?v=16"></script>
+<script src="viewer.js?v=16"></script>
+<script src="app.js?v=16"></script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
