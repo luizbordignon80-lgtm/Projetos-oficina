@@ -1,229 +1,225 @@
-/* Dados do projeto do altar: medidas, peças, ferragens, uniões desenhadas e montagem.
-   Todas as medidas em milímetros. Chapa: sarrafeado de currupixá 18 e 25 mm, compensado 6 mm.
-   Maciço: cedro rosa aparelhado em 45 mm (de prancha 5 cm) e 22 mm (de tábua 2,5 cm). */
+/* Dados do projeto do altar gótico: medidas, peças, ferragens, entalhes e montagem.
+   Todas as medidas em milímetros. x = largura (+ direita), y = altura (do chão), z = profundidade (+ frente).
+   Corpo e alas em sarrafeado de currupixá 15 e 18 mm; tudo o que é entalhado, moldurado ou borda à vista em cedro rosa. */
 window.PROJ = (() => {
   const M = {
-    W: 1909, H: 1716, D: 896,        // medidas gerais (tampo × altura do sacrário × fundo do tampo)
-    Ht: 1100,                        // altura do tampo
-    Wb: 1756, Hb: 948, Hf: 852, Db: 820, // caixa da mesa: largura, altura das laterais (rodapé até o tampo), altura do frontal, fundo
-    free: 604                        // fundo livre do sacrário (portas fechadas) até a borda do tampo
+    W: 1950, D: 902, H: 1640, hTampo: 1100,    // tampo 1950 × 902, altura do tampo 1100, altura total 1640
+    corporal: 600,                              // da borda da frente do tampo até a base do sacrário
+    bodyW: 1786, bodyD: 817, bodyH: 815,        // corpo (sem tampo nem rodapé)
+    open: [352, 363],                           // boca do sacrário (largura × altura), medida na malha
+    door: [179, 359, 35]                        // cada folha da porta (largura × altura × espessura)
   };
 
+  // kind: chapa ou tabua. Cedro: tábua bruta; a espessura final sai aplainada (sobra para o desengrosso).
   const MAT = {
-    SF18: { name: 'Sarrafeado de currupixá 18 mm', short: 'Sarrafeado 18', color: '#b86a3c', kind: 'chapa', T: 18, price: 'sarrafeado18', kg: 480 },
-    SF25: { name: 'Sarrafeado de currupixá 25 mm', short: 'Sarrafeado 25', color: '#8f4f2a', kind: 'chapa', T: 25, price: 'sarrafeado25', kg: 480 },
-    C6:   { name: 'Compensado de currupixá 6 mm', short: 'Currupixá 6', color: '#d9a25e', kind: 'chapa', T: 6, price: 'compensado6', kg: 600 },
-    CE45: { name: 'Cedro rosa 45 mm (de prancha 5 cm)', short: 'Cedro 45', color: '#c2453f', kind: 'tabua', T: 45, raw: 50, price: 'cedro50', kg: 500 },
-    CE22: { name: 'Cedro rosa 22 mm (de tábua 2,5 cm)', short: 'Cedro 22', color: '#e08a7c', kind: 'tabua', T: 22, raw: 25, price: 'cedro25', kg: 500 },
-    F:    { name: 'Ferragem', short: 'Ferragem', color: '#55616b', kind: 'ferragem' },
-    X:    { name: 'Tecido', short: 'Tecido', color: '#a3242f', kind: 'tecido' }
+    S18: { name: 'Sarrafeado de currupixá 18 mm', short: 'Sarraf. 18', color: '#b86a3c', kind: 'chapa', T: 18, dens: 480 },
+    S15: { name: 'Sarrafeado de currupixá 15 mm', short: 'Sarraf. 15', color: '#d39a5c', kind: 'chapa', T: 15, dens: 480 },
+    C25: { name: 'Cedro rosa, tábua de 2,5 cm', short: 'Cedro 2,5', color: '#8c3b2a', kind: 'tabua', T: 20, rough: 25, dens: 530 },
+    C50: { name: 'Cedro rosa, tábua de 5 cm', short: 'Cedro 5', color: '#5e2a1c', kind: 'tabua', T: 44, rough: 50, dens: 530 },
+    F: { name: 'Ferragem', short: 'Ferragem', color: '#55616b', kind: 'ferragem' }
   };
 
-  // n = número do balão; L = comprimento (sentido do veio), W = largura, T = espessura final
-  // grp = grupo das fichas; step = passo de montagem; how = etiqueta "como fazer"
-  // carve = peça entalhada (h = horas estimadas de entalhe à mão, por unidade)
-  // mesh = peças da malha 3D que representam esta peça; cuts = cortes reais quando diferentes da peça
-  const R = 'Rodapé', ME = 'Mesa', FR = 'Frontal', TA = 'Tampo', RE = 'Retábulo', SA = 'Sacrário';
+  // Cada peça: n = número do balão; L = comprimento (sentido do veio), W = largura, T = espessura (medidas finais).
+  // mesh = pedaços da malha 3D desta peça. cuts = o que cortar (medida final; a sobra de aplainar o cedro é somada no plano de corte).
+  // grain = sentido do veio. grp = filtro das fichas. step = passo da montagem.
+  const c = (qty, L, W, T, mat, label) => ({ qty, L, W, T, mat, label });
   const parts = [
-    // ---------- rodapé ----------
-    { n: 1, id: 'rodF', name: 'Rodapé da frente', grp: R, step: 3, mat: 'CE22', qty: 1, L: 1836, W: 126, T: 22, mesh: ['M_rodF'],
-      cuts: [{ L: 1846, W: 130, qty: 1, label: '' }], how: 'Meia-esquadria nas pontas', note: 'Corte a 45° nas duas pontas para encontrar os rodapés laterais. A moldura de cima (peça 4) entra depois.' },
-    { n: 2, id: 'rodLat', name: 'Rodapé lateral', grp: R, step: 3, mat: 'CE22', qty: 2, L: 862, W: 126, T: 22, mesh: ['M_rodL', 'M_rodR'],
-      cuts: [{ L: 872, W: 130, qty: 2, label: '' }], how: 'Meia-esquadria na frente', note: 'Esquadria na ponta da frente; a ponta de trás encosta no rodapé de trás. Com 862 mm o rodapé termina junto com as costas da mesa, para o altar encostar na parede (no 3D ele passa 37 mm para trás).' },
-    { n: 3, id: 'rodB', name: 'Rodapé de trás', grp: R, step: 3, mat: 'SF18', qty: 1, L: 1792, W: 126, T: 18, mesh: ['M_rodB'],
-      how: 'Corte reto', note: 'Fica contra a parede, então pode ser de sarrafeado. Entra entre os dois rodapés laterais.' },
-    { n: 4, id: 'moldRod', name: 'Moldura do rodapé', grp: R, step: 3, mat: 'CE22', qty: 3, L: 1880, W: 40, T: 22, mesh: [],
-      cuts: [{ L: 1886, W: 40, qty: 1, label: 'moldura da frente (meia-esquadria)' }, { L: 890, W: 40, qty: 2, label: 'moldura lateral (meia-esquadria)' }],
-      how: 'Perfil na tupia · meia-esquadria', note: 'Colada no alto do rodapé, avançando 22 mm. No 3D aparece junto com o rodapé.' },
-    { n: 5, id: 'travRod', name: 'Travessa interna do rodapé', grp: R, step: 3, mat: 'SF18', qty: 3, L: 822, W: 100, T: 18, mesh: [],
-      how: 'Parafusada por dentro', note: 'Uma em cada ponta e uma no meio, de frente a trás. Cada uma recebe 2 sapatas niveladoras (perto da frente e de trás) e apoia o fundo da mesa.' },
+    // ---------- MÓDULO 1 · RODAPÉ ----------
+    { n: 1, id: 'rodFr', name: 'Rodapé da frente', grp: 'Mesa', mat: 'C50', qty: 1, L: 1866, W: 148, T: 40, mesh: ['rodFr'],
+      cuts: [c(1, 1866, 148, 40, 'C50')], grain: 'Na horizontal, ao longo do rodapé.', how: 'Meia-esquadria · cavete na tupia',
+      note: 'Meia-esquadria de 45° nas duas pontas. O cavete do alto (23 mm) sai na tupia. Fica 29 mm à frente do quadro do frontal.' },
+    { n: 2, id: 'rodLat', name: 'Rodapé lateral', grp: 'Mesa', mat: 'C50', qty: 2, L: 846, W: 148, T: 40, mesh: ['rodLat_E', 'rodLat_D'],
+      cuts: [c(2, 846, 148, 40, 'C50')], grain: 'Na horizontal, da frente para trás.', how: 'Meia-esquadria só na frente',
+      note: 'Meia-esquadria na frente, reto atrás (vai até a parede). Colado e parafusado por dentro na travessa interna.' },
+    { n: 3, id: 'rodTrav', name: 'Travessa interna do rodapé', grp: 'Mesa', mat: 'S18', qty: 4, L: 791, W: 148, T: 18, mesh: [],
+      cuts: [c(4, 791, 148, 18, 'S18')], grain: 'Veio da capa no comprimento.', how: 'Corte reto',
+      note: 'Duas ficam embaixo das laterais da mesa e duas embaixo das divisórias internas (x = ±346), para o peso do tampo e do retábulo descer reto até o chão. Vão da parte de trás do rodapé da frente até as costas.' },
 
-    // ---------- caixa da mesa ----------
-    { n: 6, id: 'lateral', name: 'Lateral da mesa', grp: ME, step: 5, mat: 'SF18', qty: 2, L: 948, W: 757, T: 18, mesh: ['M_sideL', 'M_sideR'],
-      how: 'Veio na vertical · vai até o tampo', note: 'Sobe do rodapé até embaixo do tampo (948 mm), passando 96 mm acima do frontal: é ela que segura o tampo e a cornija. No 3D aparece só até o frontal (852). Fica atrás do montante externo; a borda de trás é coberta pelas costas (peça 7).' },
-    { n: 7, id: 'costas', name: 'Costas da mesa', grp: ME, step: 5, mat: 'SF18', qty: 1, L: 1756, W: 948, T: 18, mesh: ['M_back'],
-      how: 'Veio na horizontal', note: 'Fecha a caixa por trás e cobre as bordas das laterais. Encosta na parede. No 3D aparece com um relevo baixo, porque o modelo copiou o desenho da frente; no projeto ela é lisa.' },
-    { n: 8, id: 'fundoMesa', name: 'Fundo da mesa', grp: ME, step: 5, mat: 'SF18', qty: 1, L: 1720, W: 757, T: 18, mesh: ['M_inner'],
-      how: 'Minifix nas laterais', note: 'Entre as laterais, apoiado nas travessas do rodapé.' },
-    { n: 9, id: 'divisoria', name: 'Divisória interna', grp: ME, step: 5, mat: 'SF18', qty: 2, L: 930, W: 757, T: 18, mesh: [],
-      how: 'Atrás de cada montante central', note: 'Trava a caixa e apoia o tampo no meio do vão. Vai do fundo até o tampo (930 mm). Recorte 100 × 18 nos dois cantos de cima para passar as travessas internas.' },
-    { n: 10, id: 'travInt', name: 'Travessa interna de cima', grp: ME, step: 5, mat: 'SF18', qty: 2, L: 1720, W: 100, T: 18, mesh: [],
-      how: 'Minifix nas laterais', note: 'Uma atrás do frontal e outra encostada nas costas. O tampo é preso nelas e nas laterais.' },
+    // ---------- MÓDULO 2 · CORPO DA MESA (desmontável, montado no local) ----------
+    { n: 4, id: 'costas', name: 'Costas da mesa', grp: 'Mesa', mat: 'S15', qty: 1, L: 1750, W: 1082, T: 15, mesh: ['costas'],
+      cuts: [c(1, 1750, 1082, 15, 'S15')], grain: 'Veio da capa em qualquer sentido: fica contra a parede.', how: 'Lisa, encaixa entre as laterais',
+      note: 'Uma chapa só, do chão até embaixo do tampo, lisa (sem quadro nem relevo). Entra entre as laterais e é parafusada por trás no piso, nas divisórias, na travessa de trás e nas travessas do rodapé. É a última peça a entrar no local. As bordas ficam encostadas na parede, escondidas.' },
+    { n: 5, id: 'latM', name: 'Lateral da mesa', grp: 'Mesa', mat: 'S18', qty: 2, L: 815, W: 785, T: 18, mesh: ['latM_E', 'latM_D'],
+      cuts: [c(2, 815, 785, 18, 'S18')], grain: 'Veio da capa na vertical.', how: 'Furação de minifix',
+      note: 'De 148 a 963 mm do chão, sobre a travessa interna do rodapé. A borda da frente fica escondida atrás do montante do frontal; a de trás encosta na parede; a de cima fica sob a saia do tampo.' },
+    { n: 6, id: 'pisoM', name: 'Piso da mesa', grp: 'Mesa', mat: 'S18', qty: 1, L: 1750, W: 770, T: 18, mesh: [],
+      cuts: [c(1, 1750, 770, 18, 'S18')], grain: 'Veio da capa no comprimento.', how: 'Minifix nas laterais',
+      note: 'Entre as laterais, apoiado nas 4 travessas do rodapé.' },
+    { n: 7, id: 'divM', name: 'Divisória interna da mesa', grp: 'Mesa', mat: 'S18', qty: 2, L: 779, W: 770, T: 18, mesh: [],
+      cuts: [c(2, 779, 770, 18, 'S18')], grain: 'Veio da capa na vertical.', how: 'Minifix no piso e nas travessas',
+      note: 'Atrás dos montantes internos do frontal (x = ±346), em cima das travessas do rodapé que ficam embaixo delas. Seguram o tampo no meio do vão e o peso do retábulo.' },
+    { n: 8, id: 'travM', name: 'Travessa de amarração da mesa', sh: 'Travessa de amarração',  grp: 'Mesa', mat: 'S18', qty: 2, L: 1750, W: 100, T: 18, mesh: [],
+      cuts: [c(2, 1750, 100, 18, 'S18')], grain: 'Veio da capa no comprimento.', how: 'Minifix nas laterais',
+      note: 'Deitadas no alto, uma na frente (atrás do quadro) e uma atrás. Recebem as cantoneiras do tampo.' },
+    { n: 9, id: 'mExt', name: 'Montante externo do frontal', grp: 'Frontal', mat: 'C50', qty: 2, L: 815, W: 130, T: 32, mesh: ['mExt_E', 'mExt_D'],
+      cuts: [c(2, 815, 130, 32, 'C50')], grain: 'Na vertical.', how: 'Canal 10 × 12 · cavilhas',
+      note: 'Corre a altura toda do quadro. Canal de 10 × 12 mm na borda de dentro para a almofada. A borda de fora cobre a borda da lateral de sarrafeado.' },
+    { n: 10, id: 'tSup', name: 'Travessa superior do frontal', grp: 'Frontal', mat: 'C50', qty: 1, L: 1526, W: 112, T: 32, mesh: ['tSup'],
+      cuts: [c(1, 1526, 112, 32, 'C50')], grain: 'Na horizontal.', how: 'Canal 10 × 12 · cavilhas',
+      note: 'Entre os montantes externos: 1786 − 2 × 130 = 1526 de ombro a ombro. 2 cavilhas 8 × 40 em cada ponta.' },
+    { n: 11, id: 'tInf', name: 'Travessa inferior do frontal', grp: 'Frontal', mat: 'C50', qty: 1, L: 1526, W: 131, T: 32, mesh: ['tInf'],
+      cuts: [c(1, 1526, 131, 32, 'C50')], grain: 'Na horizontal.', how: 'Canal 10 × 12 · recebe o losango',
+      note: 'Entre os montantes externos. O losango (15) é colado na frente dela, no meio.' },
+    { n: 12, id: 'mInt', name: 'Montante interno do frontal', grp: 'Frontal', mat: 'C50', qty: 2, L: 572, W: 131, T: 32, mesh: ['mInt_E', 'mInt_D'],
+      cuts: [c(2, 572, 131, 32, 'C50')], grain: 'Na vertical.', how: 'Canal dos dois lados · cavilhas',
+      note: 'Entre as travessas. Canal de 10 × 12 mm nas duas bordas (almofada lateral de um lado, central do outro).' },
+    { n: 13, id: 'almL', name: 'Almofada lateral com arco ogival duplo', sh: 'Almofada lateral (arco duplo)',  grp: 'Frontal', mat: 'C50', qty: 2, L: 594, W: 369, T: 44, mesh: ['almL_E', 'almL_D'], carved: 'almL',
+      cuts: [c(6, 594, 123, 44, 'C50', '3 réguas por almofada, coladas com veio alternado')], grain: 'Na vertical. Solta no canal: não leva cola.', how: 'Entalhe · solta no canal',
+      note: 'Colada de 3 réguas de 123 mm com os anéis do veio alternados, depois entalhada. A borda vira uma lingueta de 10 mm que entra no canal do quadro sem cola, com 3 mm de folga de cada lado na largura para a madeira trabalhar. A almofada (44) é mais grossa que o quadro (32): o alto do entalhe fica 8 mm atrás da face do quadro, como no modelo, e as costas da almofada saem 20 mm atrás do quadro, para dentro do corpo.' },
+    { n: 14, id: 'almC', name: 'Almofada central com quadrifólio e cruz', sh: 'Almofada central (quadrifólio)',  grp: 'Frontal', mat: 'C50', qty: 1, L: 594, W: 580, T: 44, mesh: ['almC'], carved: 'almC',
+      cuts: [c(4, 594, 145, 44, 'C50', '4 réguas coladas com veio alternado')], grain: 'Na vertical. Solta no canal: não leva cola.', how: 'Entalhe · solta no canal',
+      note: 'Colada de 4 réguas de 145 mm com os anéis do veio alternados, depois entalhada. Lingueta de 10 mm em volta, solta no canal, com 3 mm de folga de cada lado na largura. O alto do entalhe fica 8 mm atrás da face do quadro e as costas saem 20 mm atrás dele, para dentro do corpo.' },
+    { n: 15, id: 'losango', name: 'Losango com 3 rosáceas', grp: 'Frontal', mat: 'C25', qty: 1, L: 421, W: 119, T: 20, mesh: ['losango'], carved: 'losango',
+      cuts: [c(1, 421, 119, 20, 'C25')], grain: 'Na horizontal, igual ao da travessa onde cola.', how: 'Entalhe · aplique colado',
+      note: 'Aplique: entalhado à parte e colado na frente da travessa inferior. Como o veio é o mesmo da travessa, pode colar a peça inteira.' },
 
-    // ---------- frontal ----------
-    { n: 11, id: 'montExt', name: 'Montante externo do frontal', grp: FR, step: 4, mat: 'CE45', qty: 2, L: 852, W: 116, T: 45, mesh: ['M_stL', 'M_stR'],
-      cuts: [{ L: 870, W: 121, qty: 2, label: 'com sobra para o esquadro' }], how: 'Veio na vertical · canal 12 mm', note: 'Cobre a borda da frente da lateral. Canal de 12 × 12 mm no lado de dentro para a almofada e furos (fêmeas) para as espigas das travessas. Preso na lateral por 3 tacos (peça 41).' },
-    { n: 12, id: 'travSupF', name: 'Travessa de cima do frontal', grp: FR, step: 4, mat: 'CE45', qty: 1, L: 1524, W: 82, T: 45, mesh: ['M_railT'],
-      cuts: [{ L: 1584, W: 82, qty: 1, label: 'com espiga de 30 mm em cada ponta' }], how: 'Espiga de 30 mm nas pontas' },
-    { n: 13, id: 'travInfF', name: 'Travessa de baixo, com rosáceas', grp: FR, step: 4, mat: 'CE45', qty: 1, L: 1524, W: 160, T: 45, mesh: ['M_railB'],
-      cuts: [{ L: 1584, W: 160, qty: 1, label: 'com espiga de 30 mm em cada ponta' }], how: 'Entalhe: 5 rosáceas a compasso', carve: { h: 12 },
-      note: 'As cinco rosáceas (quadrifólios pontudos em círculos) ficam no centro, embaixo da almofada do meio. Entalhe antes de montar o quadro.' },
-    { n: 14, id: 'montCent', name: 'Montante central', grp: FR, step: 4, mat: 'CE45', qty: 2, L: 610, W: 95, T: 45, mesh: ['M_stCL', 'M_stCR'],
-      cuts: [{ L: 670, W: 95, qty: 2, label: 'com espiga de 30 mm em cada ponta' }], how: 'Espiga nas pontas · canal dos 2 lados' },
-    { n: 15, id: 'almLat', name: 'Almofada lateral (janela de duas lancetas)', grp: FR, step: 4, mat: 'CE45', qty: 2, L: 630, W: 382, T: 45, mesh: ['M_panL', 'M_panR'],
-      cuts: [{ L: 640, W: 135, qty: 6, label: 'régua (colar 3 = 382 de largura)' }], how: 'Réguas coladas · entalhe', carve: { h: 24 },
-      note: 'Cole 3 réguas de 135 mm com o veio alternado e aparelhe para 630 × 382 × 45. Entalhe a janela de duas lancetas a compasso (arco mestre, lancetas trilobadas e óculo com quadrifólio). A borda leva rebaixo para entrar solta no canal, com 2 mm de folga de cada lado: madeira maciça trabalha, não cole a almofada no quadro.' },
-    { n: 16, id: 'almCent', name: 'Almofada central (quadrifólio com cruz)', grp: FR, step: 4, mat: 'CE45', qty: 1, L: 630, W: 630, T: 45, mesh: ['M_panC'],
-      cuts: [{ L: 640, W: 215, qty: 3, label: 'régua (colar 3 = 630 de largura)' }], how: 'Réguas coladas · entalhe', carve: { h: 36 },
-      note: 'Quadrada (630 × 630, 610 à vista) para o quadrifólio sair a compasso, redondo e não oval. Cole 3 réguas de 215 mm com o veio alternado. É a peça mais difícil: deixe para o fim, quando já tiver a mão nas outras. Solta no canal, como as laterais.' },
+    // ---------- MÓDULO 3 · TAMPO COM CORNIJA ----------
+    { n: 16, id: 'tampo', name: 'Tampo com encabeçamento de cedro', sh: 'Tampo com encabeçamento',  grp: 'Mesa', mat: 'S18', qty: 1, L: 1950, W: 902, T: 18, mesh: ['tampo'],
+      cuts: [c(1, 1910, 867, 18, 'S18', 'chapa do tampo'), c(1, 1950, 38, 20, 'C25', 'encabeçamento da frente (meia-esquadria)'),
+        c(2, 902, 38, 20, 'C25', 'encabeçamento lateral (meia-esquadria na frente)'), c(1, 1910, 18, 15, 'C25', 'filete de trás')],
+      grain: 'Chapa com o veio da capa da esquerda para a direita; encabeçamentos com veio no comprimento.', how: 'Encabeçamento em meia-esquadria',
+      note: 'Chapa de 1910 × 867 com encabeçamento de cedro de 38 × 20 mm na frente e nos lados (desce 20 mm abaixo da chapa) e filete de 18 × 15 atrás. Fica com 1950 × 902 e a borda de 38 mm. Nenhuma borda de sarrafeado fica à vista.' },
+    { n: 17, id: 'coroaFr', name: 'Coroa da cornija, frente', grp: 'Cornijas e molduras', mat: 'C50', qty: 1, L: 1926, W: 55, T: 44, mesh: ['coroaFr'],
+      cuts: [c(1, 1926, 55, 44, 'C50'), c(2, 1854, 44, 18, 'S18', 'enchimento atrás da coroa, 2 camadas')], grain: 'Na horizontal.', how: 'Perfil na tupia · meia-esquadria',
+      note: 'Perfil de coroa de 44 de altura por 55 de avanço. A coroa avança 70 mm da saia; atrás dela vai um enchimento de 2 camadas de sarrafeado (36 mm), colado e parafusado na saia, que segura a coroa por trás: sem ele a coroa só apoiaria 4 mm na moldura de baixo. No modelo a coroa tem 48 de altura: a tábua de 5 cm aplainada dá no máximo 44, então a coroa fica 4 mm mais baixa.' },
+    { n: 18, id: 'coroaLat', name: 'Coroa da cornija, lateral', grp: 'Cornijas e molduras', mat: 'C50', qty: 2, L: 886, W: 55, T: 44, mesh: ['coroaLat_E', 'coroaLat_D'],
+      cuts: [c(2, 886, 55, 44, 'C50'), c(4, 851, 44, 18, 'S18', 'enchimento atrás da coroa, 2 camadas')], grain: 'Na horizontal.', how: 'Perfil na tupia · meia-esquadria',
+      note: 'Meia-esquadria na frente, reta atrás. Leva o mesmo enchimento de 36 mm atrás, como a da frente.' },
+    { n: 19, id: 'corInfFr', name: 'Moldura de baixo da cornija, frente', sh: 'Moldura baixa da cornija, frente',  grp: 'Cornijas e molduras', mat: 'C50', qty: 1, L: 1862, W: 54, T: 38, mesh: ['corInfFr'],
+      cuts: [c(1, 1862, 54, 38, 'C50')], grain: 'Na horizontal.', how: 'Perfil na tupia · meia-esquadria',
+      note: 'Fica embaixo da coroa, de 963 a 1017 mm do chão. Colada na saia do tampo. Avança 38 mm: 1786 + 2 × 38 = 1862. No modelo a frente tem 1840 e o lado é mais fino (29 mm); aqui frente e lado têm os mesmos 38 mm para a meia-esquadria fechar.' },
+    { n: 20, id: 'corInfLat', name: 'Moldura de baixo da cornija, lateral', sh: 'Moldura baixa da cornija, lado',  grp: 'Cornijas e molduras', mat: 'C50', qty: 2, L: 855, W: 54, T: 38, mesh: ['corInfLat_E', 'corInfLat_D'],
+      cuts: [c(2, 855, 54, 38, 'C50')], grain: 'Na horizontal.', how: 'Perfil na tupia · meia-esquadria',
+      note: 'Meia-esquadria na frente, reta atrás: 817 da saia + 38 do avanço = 855.' },
+    { n: 21, id: 'sarCor', name: 'Sarrafo de fixação da cornija', grp: 'Mesa', mat: 'S18', qty: 3, L: 1786, W: 119, T: 18, mesh: [],
+      cuts: [c(1, 1786, 119, 18, 'S18', 'frente'), c(2, 799, 119, 18, 'S18', 'laterais'), c(10, 80, 30, 30, 'C50', 'taco de fixação da saia')], grain: 'Veio da capa no comprimento.', how: 'Saia em U presa com tacos',
+      note: 'Formam uma saia em U (frente e lados) embaixo da chapa do tampo. Ela é presa por 10 tacos de 30 × 30 × 80 (sobra de cedro) colados no canto de dentro, entre a saia e a chapa: cada taco leva 1 parafuso de 40 deitado para a saia e 1 em pé para o tampo, os dois por dentro, sem aparecer. As molduras da cornija são coladas nela. A saia apoia em cima das laterais da mesa.' },
 
-    // ---------- tampo ----------
-    { n: 17, id: 'tampo', name: 'Tampo', grp: TA, step: 6, mat: 'SF25', qty: 1, L: 1829, W: 856, T: 25, mesh: ['M_tampo'],
-      how: 'Recebe o encabeçamento de cedro', note: 'Veio no comprimento. Com o encabeçamento fica 1909 × 896, com a face a 1100 mm do chão. Apoia nas laterais, divisórias, travessas internas e na faixa da cornija. Se não achar sarrafeado de 25 mm, encomende ou use 18 mm: aí o encabeçamento desce 20 mm em vez de 13.' },
-    { n: 18, id: 'encab', name: 'Encabeçamento do tampo', grp: TA, step: 6, mat: 'CE45', qty: 3, L: 1909, W: 40, T: 38, mesh: [],
-      cuts: [{ L: 1916, W: 45, qty: 1, label: 'encabeçamento da frente (meia-esquadria)' }, { L: 905, W: 45, qty: 2, label: 'encabeçamento lateral (meia-esquadria)' }],
-      how: 'Meia-esquadria · aba de 13 mm', note: 'Aparelhe para 40 × 38: cobre a borda do tampo de 25 mm e desce 13 mm, dando os 38 mm de borda que aparecem no 3D. Aparece junto com o tampo.' },
-    { n: 19, id: 'cornF', name: 'Cornija da frente', grp: TA, step: 6, mat: 'CE45', qty: 1, L: 1868, W: 88, T: 45, mesh: ['M_cornF'],
-      cuts: [{ L: 1876, W: 90, qty: 1, label: 'cornija da frente (meia-esquadria)' }], how: 'Perfil na tupia · meia-esquadria',
-      note: 'Parafusada por trás, através da faixa da cornija (peça 39), e por cima no tampo. Avança 49 mm sobre o frontal. Faça um rebaixo de 13 × 21 mm na quina de cima e de trás para a aba do encabeçamento do tampo. Se ficar fresta contra a faixa, aplaine a cornija.' },
-    { n: 20, id: 'cornLat', name: 'Cornija lateral', grp: TA, step: 6, mat: 'CE45', qty: 2, L: 870, W: 88, T: 45, mesh: ['M_cornL', 'M_cornR'],
-      cuts: [{ L: 880, W: 90, qty: 2, label: 'cornija lateral (meia-esquadria na frente)' }], how: 'Perfil na tupia · meia-esquadria',
-      note: 'Parafusada por dentro, através da lateral da mesa, com o calço de 12 mm (peça 40) no meio. Rebaixo de 13 × 21 mm em cima, como na da frente.' },
-    { n: 21, id: 'cornB', name: 'Fechamento de trás da cornija', grp: TA, step: 6, mat: 'SF18', qty: 1, L: 1778, W: 88, T: 18, mesh: ['M_cornB'],
-      how: 'Corte reto', note: 'Contra a parede, entre as duas cornijas laterais: só fecha o quadro da cornija.' },
-
-    // ---------- retábulo ----------
-    { n: 22, id: 'alaBase', name: 'Base da ala', grp: RE, step: 7, mat: 'CE45', qty: 2, L: 510, W: 88, T: 45, mesh: ['WL_base', 'WR_base'], cuts: [{ L: 520, W: 93, qty: 2, label: '' }], how: 'Perfil na tupia' },
-    { n: 23, id: 'alaFriso', name: 'Friso de quadrifólios', grp: RE, step: 7, mat: 'CE45', qty: 2, L: 510, W: 133, T: 45, mesh: ['WL_frz', 'WR_frz'],
-      cuts: [{ L: 520, W: 138, qty: 2, label: '' }], how: 'Entalhe: fileira de quadrifólios', carve: { h: 16 }, note: 'Bom para começar a entalhar: o desenho se repete e ensina a mão.' },
-    { n: 24, id: 'alaMold', name: 'Moldura do meio da ala', grp: RE, step: 7, mat: 'CE45', qty: 2, L: 510, W: 67, T: 45, mesh: ['WL_mid', 'WR_mid'], cuts: [{ L: 520, W: 72, qty: 2, label: '' }], how: 'Perfil na tupia' },
-    { n: 25, id: 'alaArc', name: 'Arcada ogival', grp: RE, step: 7, mat: 'CE45', qty: 2, L: 510, W: 219, T: 45, mesh: ['WL_arc', 'WR_arc'],
-      cuts: [{ L: 520, W: 224, qty: 2, label: '' }], how: 'Entalhe: arcos com colunetas', carve: { h: 20 } },
-    { n: 26, id: 'alaCorn', name: 'Cornija da ala', grp: RE, step: 7, mat: 'CE45', qty: 2, L: 602, W: 79, T: 45, mesh: ['WL_corn', 'WR_corn'],
-      cuts: [{ L: 610, W: 80, qty: 2, label: 'cornija da frente (meia-esquadria na ponta de fora)' }, { L: 140, W: 80, qty: 2, label: 'retorno lateral' }], how: 'Perfil na tupia' },
-    { n: 27, id: 'alaPil', name: 'Pilastra da ala, com painel ogival', grp: RE, step: 7, mat: 'CE45', qty: 2, L: 507, W: 79, T: 45, mesh: ['WL_pil', 'WR_pil'],
-      cuts: [{ L: 517, W: 84, qty: 2, label: '' }], how: 'Entalhe: painel ogival trilobado', carve: { h: 5 }, note: 'Na ponta de fora de cada ala, na frente. O lado de fora da caixa da ala é coberto pelo retorno de cedro (peça 42).' },
-    { n: 28, id: 'alaLat', name: 'Lateral da caixa da ala', grp: RE, step: 7, mat: 'SF18', qty: 4, L: 507, W: 69, T: 18, mesh: [],
-      how: 'Minifix', note: 'Duas por ala: na ponta de fora e junto do sacrário. As peças de cedro da frente são parafusadas por dentro nesta caixa.' },
-    { n: 29, id: 'alaPT', name: 'Piso e teto da caixa da ala', grp: RE, step: 7, mat: 'SF18', qty: 4, L: 474, W: 69, T: 18, mesh: [], how: 'Minifix' },
-    { n: 30, id: 'alaCostas', name: 'Costas da ala', grp: RE, step: 7, mat: 'C6', qty: 2, L: 510, W: 507, T: 6, mesh: ['WL_back', 'WR_back'],
-      how: 'Pregada atrás', note: 'Contra a parede.' },
-
-    // ---------- sacrário ----------
-    { n: 31, id: 'sacLat', name: 'Lateral do sacrário', grp: SA, step: 8, mat: 'SF18', qty: 2, L: 474, W: 239, T: 18, mesh: ['S_sideL', 'S_sideR'],
-      how: 'Veio na vertical', note: 'A parte da frente aparece entre a ala e o montante do sacrário: lixe bem a face.' },
-    { n: 32, id: 'sacCostas', name: 'Costas do sacrário', grp: SA, step: 8, mat: 'SF18', qty: 1, L: 535, W: 474, T: 18, mesh: ['S_back'],
-      how: 'Inteira, sem emenda', note: 'O sacrário precisa ser sólido e fechado: costas de sarrafeado inteiras, coladas e parafusadas. No 3D aparece com relevo copiado da frente; no projeto é lisa.' },
-    { n: 33, id: 'sacPT', name: 'Piso e teto do sacrário', grp: SA, step: 8, mat: 'SF18', qty: 2, L: 535, W: 221, T: 18, mesh: ['S_inner'], how: 'Minifix nas laterais' },
-    { n: 34, id: 'sacMont', name: 'Montante do sacrário', grp: SA, step: 8, mat: 'CE45', qty: 2, L: 474, W: 135, T: 45, mesh: ['S_pilL', 'S_pilR'],
-      cuts: [{ L: 484, W: 140, qty: 2, label: '' }], how: 'Rebaixo para as portas', note: 'Com 135 mm ele cobre a borda da lateral (18 mm) e fecha a frente até o vão das portas, que fica com 301 mm: sem frestas para dentro. Colado e parafusado na borda da frente da lateral. Rebaixo de 10 mm onde a porta fecha. No 3D aparece mais estreito (90 mm).' },
-    { n: 35, id: 'sacPorta', name: 'Porta do sacrário (entalhada)', grp: SA, step: 8, mat: 'CE45', qty: 2, L: 469, W: 148, T: 32, mesh: ['S_doorL', 'S_doorR'],
-      cuts: [{ L: 480, W: 155, qty: 2, label: 'aparelhar para 32 mm' }], how: 'Entalhe · dobradiça de latão', carve: { h: 12 },
-      note: 'Folga de 2 mm em volta. Porta maciça, sem vazado: o sacrário não pode ser transparente; o desenho a compasso vai só até 8 mm de fundo e sobram 24 mm. A porta da esquerda trava por dentro com um fecho de embutir; a da direita leva a fechadura. No 3D as portas aparecem abertas.' },
-    { n: 36, id: 'sacBase', name: 'Base do sacrário', grp: SA, step: 8, mat: 'CE45', qty: 1, L: 571, W: 284, T: 32, mesh: ['S_base'],
-      cuts: [{ L: 580, W: 145, qty: 2, label: 'régua (colar 2 = 290 de largura), aparelhar para 32' }], how: 'Réguas coladas · perfil na tupia' },
-    { n: 37, id: 'sacCorn', name: 'Cornija do sacrário', grp: SA, step: 8, mat: 'CE45', qty: 1, L: 571, W: 105, T: 45, mesh: ['S_corn'],
-      cuts: [{ L: 610, W: 105, qty: 1, label: 'frente (meia-esquadria)' }, { L: 340, W: 105, qty: 2, label: 'retorno lateral' }, { L: 600, W: 165, qty: 2, label: 'chapéu de cima (colar 2 = 330)' }],
-      how: 'Perfil na tupia · meia-esquadria', note: 'Moldura em três lados com um chapéu de cedro por cima. Parafusada no teto do sacrário por dentro.' },
-    { n: 38, id: 'conopeu', name: 'Cortina interna do sacrário', grp: SA, step: 8, mat: 'X', qty: 1, mesh: ['S_conopeu'], hw: true,
-      how: 'Comprar pronto', note: 'A cortina vermelha que o modelo mostra por dentro das portas: tecido encomendado a uma costureira ou loja de artigos religiosos, num varão de latão. O conopeu propriamente dito é o véu que cobre o sacrário por fora: se a paróquia usar, deixe um gancho no alto da cornija.' },
-
-    // ---------- peças acrescentadas na revisão (não existem na malha) ----------
-    { n: 39, id: 'faixaCorn', name: 'Faixa da cornija', grp: TA, step: 5, mat: 'CE45', qty: 1, L: 1756, W: 96, T: 45, mesh: [],
-      cuts: [{ L: 1766, W: 100, qty: 1, label: '' }], how: 'Em cima do frontal, mesmo plano',
-      note: 'Fecha a frente da caixa entre o alto do frontal (979 mm) e o tampo (1075 mm), no mesmo plano do frontal e com a mesma largura (1756). Presa nas laterais por 2 tacos (peça 41) e no tampo por baixo. A cornija da frente é parafusada nela. Fica escondida atrás da cornija: pode usar cedro de segunda.' },
-    { n: 40, id: 'calcoCorn', name: 'Calço da cornija lateral', grp: TA, step: 6, mat: 'C6', qty: 4, L: 860, W: 80, T: 6, mesh: [],
-      how: '2 por lado, colados', note: 'Duas tiras de 6 mm coladas uma na outra (12 mm) entre a lateral da mesa e a cornija lateral: no modelo a cornija fica 12 mm para fora da lateral.' },
-    { n: 41, id: 'tacoFr', name: 'Taco de fixação do frontal', grp: FR, step: 5, mat: 'CE45', qty: 8, L: 120, W: 40, T: 40, mesh: [],
-      cuts: [{ L: 120, W: 45, qty: 8, label: 'sobra de cedro, aparelhar 40 × 40' }], how: 'Colado e parafusado no canto',
-      note: 'Três por lado no canto de dentro entre a lateral e o montante externo, e mais um por lado para a faixa da cornija. Parafuse o taco na lateral e, pelo taco, no verso do montante: assim nenhum parafuso aparece por fora.' },
-    { n: 42, id: 'retPil', name: 'Retorno lateral da ala', grp: RE, step: 7, mat: 'CE22', qty: 2, L: 507, W: 120, T: 22, mesh: [],
-      cuts: [{ L: 517, W: 125, qty: 2, label: '' }], how: 'Cobre o lado de fora da ala',
-      note: 'Tábua de cedro no lado de fora de cada ala, atrás da pilastra, para não aparecer o sarrafeado da caixa (a ala tem 120 mm de fundo e a pilastra só 45).' }
+    // ---------- MÓDULO 4 · RETÁBULO (alas e sacrário num fundo só) ----------
+    { n: 22, id: 'fundoRet', name: 'Fundo do retábulo', grp: 'Retábulo', mat: 'S15', qty: 1, L: 1552, W: 540, T: 15, mesh: ['fundoRet'],
+      cuts: [c(1, 1552, 540, 15, 'S15', 'chapa'), c(1, 1552, 15, 10, 'C25', 'filete da borda de cima'), c(2, 80, 30, 30, 'C50', 'taco atrás do fundo para a cantoneira da parede')], grain: 'Veio da capa na vertical: assim o fundo e as costas saem de uma chapa só.', how: 'Liso · filete de cedro em cima',
+      note: 'Uma chapa só para as duas alas e o sacrário. A frente aparece dentro do nicho e atrás das arcadas. O retábulo tem 1724 mm de largura nas cornijas das alas: elas passam 86 mm de cada lado além do fundo e escondem as bordas dele com o retorno; a borda de cima leva filete de cedro. Com os 600 mm livres na frente do sacrário, o fundo fica 31 mm à frente da parede: esse vão fica atrás de tudo e não aparece. Para prender na parede, cole e parafuse 2 tacos de 30 × 30 atrás do fundo, no alto, enchendo o vão; a cantoneira de 3" tem uma aba na parede (com bucha) e a outra deitada em cima do taco.' },
+    { n: 23, id: 'baseAla', name: 'Base da ala', grp: 'Cornijas e molduras', mat: 'C25', qty: 2, L: 559, W: 62, T: 20, mesh: ['baseAla_E', 'baseAla_D'],
+      cuts: [c(2, 559, 62, 20, 'C25', 'frente'), c(2, 114, 62, 20, 'C25', 'retorno')], grain: 'Na horizontal.', how: 'Perfil na tupia · meia-esquadria',
+      note: 'Moldura da base com retorno no lado de fora (meia-esquadria na quina).' },
+    { n: 24, id: 'pisoAla', name: 'Piso da caixa da ala', grp: 'Retábulo', mat: 'S18', qty: 2, L: 475, W: 78, T: 18, mesh: [],
+      cuts: [c(2, 475, 78, 18, 'S18')], grain: 'Veio da capa no comprimento.', how: 'Corte reto',
+      note: 'Caixa que segura a prateleira e o friso. Vai da parede do sacrário até a lateral da caixa.' },
+    { n: 25, id: 'latAla', name: 'Lateral da caixa da ala', grp: 'Retábulo', mat: 'S18', qty: 2, L: 196, W: 78, T: 18, mesh: [],
+      cuts: [c(2, 196, 78, 18, 'S18')], grain: 'Veio da capa na vertical.', how: 'Corte reto',
+      note: 'Fica escondida atrás do retorno do friso e da mísula.' },
+    { n: 26, id: 'tetoAla', name: 'Teto da caixa da ala', grp: 'Retábulo', mat: 'S18', qty: 2, L: 475, W: 78, T: 18, mesh: [],
+      cuts: [c(2, 475, 78, 18, 'S18')], grain: 'Veio da capa no comprimento.', how: 'Corte reto', note: 'Recebe a prateleira por cima.' },
+    { n: 27, id: 'frisoAla', name: 'Friso rendilhado da ala', grp: 'Retábulo', mat: 'C50', qty: 2, L: 475, W: 134, T: 40, mesh: ['frisoAla_E', 'frisoAla_D'], carved: 'friso',
+      cuts: [c(2, 475, 134, 40, 'C50', 'frente'), c(2, 94, 134, 40, 'C50', 'retorno do lado'), c(4, 120, 45, 20, 'C25', 'calço atrás do friso')],
+      grain: 'Na horizontal.', how: 'Entalhe · retorno no lado',
+      note: 'Frente entalhada de 475 mm (da parede do sacrário até a mísula) e retorno liso de 94 mm no lado de fora. Fica 45 mm à frente da caixa, colado em 2 calços.' },
+    { n: 28, id: 'misula', name: 'Mísula', grp: 'Retábulo', mat: 'C50', qty: 2, L: 134, W: 104, T: 61, mesh: ['misula_E', 'misula_D'], carved: 'misula',
+      cuts: [c(2, 134, 104, 44, 'C50', 'bloco'), c(2, 134, 104, 20, 'C25', 'lâmina colada no bloco')], grain: 'Na vertical.', how: 'Entalhe 3D · bloco colado',
+      note: 'Bloco de 44 + 20 mm colado (dá 64, aplainado para 61), entalhado em volta. Colada na quina da caixa, segura a ponta da prateleira.' },
+    { n: 29, id: 'pratAla', name: 'Prateleira da ala', grp: 'Retábulo', mat: 'C50', qty: 2, L: 570, W: 195, T: 44, mesh: ['pratAla_E', 'pratAla_D'],
+      cuts: [c(4, 570, 98, 44, 'C50', '2 réguas por prateleira, coladas com veio alternado')], grain: 'Na horizontal.', how: 'Borda moldurada na tupia',
+      note: 'Colada de 2 réguas de 98 mm com veio alternado. Borda da frente e do lado moldurada na tupia. No modelo a prateleira tem 62 de altura na borda; aqui fica com 44. Ela passa uns 80 mm para fora da borda do fundo, como as cornijas das alas.' },
+    { n: 30, id: 'arcada', name: 'Arcada de arcos ogivais', grp: 'Retábulo', mat: 'C50', qty: 2, L: 533, W: 205, T: 40, mesh: ['arcada_E', 'arcada_D'], carved: 'arcada',
+      cuts: [c(4, 533, 103, 40, 'C50', '2 réguas por arcada, coladas com veio alternado'), c(2, 60, 205, 40, 'C50', 'retorno do lado'), c(6, 150, 44, 20, 'C25', 'calço atrás da arcada')],
+      grain: 'Na horizontal.', how: 'Entalhe · retorno no lado',
+      note: 'Painel de 533 × 205 colado de 2 réguas e entalhado, em pé sobre a prateleira, preso no fundo por 3 calços. Retorno liso de 60 mm no lado de fora.' },
+    { n: 31, id: 'corAla', name: 'Cornija da ala', grp: 'Cornijas e molduras', mat: 'C50', qty: 2, L: 565, W: 68, T: 44, mesh: ['corAla_E', 'corAla_D'],
+      cuts: [c(2, 565, 68, 44, 'C50', 'moldura da frente'), c(2, 137, 68, 44, 'C50', 'moldura do retorno'), c(2, 565, 121, 20, 'C25', 'tampa de cima')],
+      grain: 'Na horizontal.', how: 'Perfil na tupia · meia-esquadria',
+      note: 'Moldura de 68 × 44 na frente e no lado, com tampa de 20 mm por cima: 88 mm de altura no total, de 1545 a 1633.' },
+    { n: 32, id: 'pisoSac', name: 'Piso do sacrário', grp: 'Sacrário', mat: 'S18', qty: 1, L: 590, W: 266, T: 76, mesh: ['pisoSac'],
+      cuts: [c(1, 550, 246, 18, 'S18', 'piso do nicho'), c(1, 590, 76, 20, 'C25', 'frente da base (meia-esquadria)'), c(2, 266, 76, 20, 'C25', 'lado da base (meia-esquadria)'), c(2, 246, 30, 20, 'C25', 'sarrafo de apoio do piso')],
+      grain: 'Piso com veio na largura; base de cedro com veio na horizontal.', how: 'Base de cedro em volta · parafusado no tampo',
+      note: 'Base de cedro de 76 mm de altura (frente e lados em meia-esquadria) com o piso de sarrafeado por dentro, rente em cima. É aqui que entram os 6 parafusos que prendem o sacrário no tampo, por baixo. As paredes somam 352 + 2 × 109 = 570 mm; a base tem 590 para sair 10 mm de cada lado, como no desenho de referência. No 3D a base aparece como no modelo, com 565, rente às paredes.' },
+    { n: 33, id: 'latSac', name: 'Parede lateral do sacrário', grp: 'Sacrário', mat: 'S18', qty: 2, L: 381, W: 235, T: 109, mesh: ['latSac_E', 'latSac_D'],
+      cuts: [c(4, 381, 215, 18, 'S18', 'chapa de dentro e de fora'), c(4, 381, 73, 18, 'S18', 'espaçador'), c(2, 381, 109, 20, 'C25', 'frente de cedro (batente da porta)')],
+      grain: 'Veio na vertical.', how: 'Parede dupla · frente de cedro',
+      note: 'Parede de 109 mm, como no modelo: duas chapas de 18 com espaçadores e a frente fechada com cedro de 20 mm. A dobradiça é parafusada nesse cedro.' },
+    { n: 34, id: 'tetoSac', name: 'Teto do sacrário', grp: 'Sacrário', mat: 'S18', qty: 1, L: 352, W: 215, T: 18, mesh: ['tetoSac'],
+      cuts: [c(1, 352, 215, 18, 'S18', 'teto'), c(1, 352, 18, 20, 'C25', 'frente de cedro')], grain: 'Veio da capa na largura.', how: 'Frente de cedro',
+      note: 'Entre as chapas de dentro das paredes, a 1539 mm do chão. A borda da frente leva cedro; o ferrolho da folha esquerda trava aqui.' },
+    { n: 35, id: 'porta', name: 'Porta do sacrário', grp: 'Sacrário', mat: 'C50', qty: 2, L: 359, W: 179, T: 35, mesh: ['porta_E', 'porta_D'], carved: 'porta',
+      cuts: [c(4, 359, 90, 35, 'C50', '2 réguas por folha, coladas com veio alternado'), c(4, 150, 25, 12, 'C25', 'travessa de trás em rabo de andorinha'), c(2, 363, 10, 10, 'C25', 'batente dos lados'), c(2, 352, 10, 10, 'C25', 'batente de cima e de baixo')],
+      grain: 'Na vertical.', how: 'Entalhe · embutida no vão',
+      note: 'Medida real para fechar no vão de 352 × 363: duas folhas embutidas de 179 × 359 × 35, com 2 mm de folga em volta e 10 mm de sobreposição no meio: o meio-fio é um rebaixo de 10 × 17 na borda da folha direita, pela frente, que cobre a esquerda. Folha maciça entalhada de um lado só tende a empenar: atrás de cada folha vão 2 travessas de cedro de 25 × 12 corridas em rabo de andorinha (sem cola, para a madeira trabalhar), uma em cima e uma embaixo. No 3D a porta aparece como no modelo: aberta, deitada na frente da parede, com 169 × 456. Ela foi refeita na medida certa só aqui na ficha e no plano de corte.' },
+    { n: 36, id: 'corSac', name: 'Cornija do sacrário', grp: 'Cornijas e molduras', mat: 'C50', qty: 1, L: 594, W: 63, T: 44, mesh: ['corSac'],
+      cuts: [c(1, 594, 63, 44, 'C50', 'moldura da frente'), c(2, 285, 63, 44, 'C50', 'moldura do retorno'), c(2, 594, 143, 20, 'C25', 'tampa: 2 réguas com veio alternado')],
+      grain: 'Na horizontal.', how: 'Perfil na tupia · meia-esquadria',
+      note: 'Moldura de 63 × 44 na frente e nos dois lados, com tampa de 20 mm de 2 réguas por cima: 83 mm de altura, de 1557 a 1640.' }
   ];
-  parts.forEach(p => { if (!p.cuts && !p.hw) p.cuts = [{ L: p.L, W: p.W, qty: p.qty, label: '' }]; });
 
-  // Ferragens e consumíveis (id = id da pesquisa de preços)
+  // Ferragens e consumíveis. pack = como a loja vende; F = número da ferragem desenhada no 3D.
   const hardware = [
-    { id: 'minifix', name: 'Minifix 15 mm (tambor + haste)', qty: 50, unit: 'un', where: 'Caixa da mesa (22), caixas das alas (16), caixa do sacrário (12)' },
-    { id: 'cavilha', name: 'Cavilha 8 × 30 mm', qty: 60, unit: 'un', where: 'Cantos do rodapé e da cornija, posição dos módulos, molduras' },
-    { id: 'parafuso40', name: 'Parafuso 4,0 × 40 mm', qty: 110, unit: 'un', where: 'Tacos do frontal e da faixa (32), cornijas na faixa e nas laterais (20), rodapé (12), frentes das alas (24), sacrário (16), sobra (2)' },
-    { id: 'parafuso25', name: 'Parafuso 4,0 × 25 mm', qty: 60, unit: 'un', where: 'Molduras, pilastras, montantes do sacrário' },
-    { id: 'parafuso16', name: 'Parafuso 3,5 × 16 mm', qty: 30, unit: 'un', where: 'Dobradiças (16), fechadura e fecho (8), varão da cortina (4)' },
-    { id: 'uniaoModulo', name: 'Parafuso de união M6 com porca (módulos)', qty: 16, unit: 'un', where: 'Mesa no rodapé (4), tampo na mesa (4), sacrário no tampo (2), alas no tampo (2), alas no sacrário (4)' },
-    { id: 'nivelador', name: 'Sapata niveladora', qty: 6, unit: 'un', where: '2 em cada travessa interna do rodapé (perto da frente e de trás)' },
-    { id: 'dobradicaSacrario', name: 'Dobradiça de latão (porta do sacrário)', qty: 4, unit: 'un', where: '2 por porta' },
-    { id: 'fechaduraSacrario', name: 'Fechadura com chave (sacrário)', qty: 1, unit: 'un', where: 'Porta da direita' },
-    { id: 'fecho', name: 'Fecho de embutir latonado (≈ 120 mm)', qty: 1, unit: 'un', where: 'Porta da esquerda, por dentro, travando em cima' },
-    { id: 'varao', name: 'Varão de latão Ø 10 mm com 2 suportes', qty: 1, unit: 'un', where: 'Cortina interna do sacrário' },
-    { id: 'bucha', name: 'Bucha 8 mm com parafuso 5 × 50', qty: 6, unit: 'un', where: 'Sacrário (2) e mesa (4) presos na parede' },
-    { id: 'cola', name: 'Cola PVA para madeira 1 kg', qty: 2, unit: 'un', where: 'Réguas das almofadas, espigas, molduras, cornijas' },
-    { id: 'seladora', name: 'Seladora para madeira 900 ml', qty: 2, unit: 'un', where: '1 demão em tudo que fica à vista (≈ 9 m²)' },
-    { id: 'vernizFosco', name: 'Verniz fosco para madeira 900 ml', qty: 3, unit: 'un', where: '2 demãos' },
-    { id: 'lixa', name: 'Lixa para madeira (grãos 120, 220 e 320)', qty: 30, unit: 'folha', where: 'Preparação, entre demãos e nos entalhes' }
+    { id: 'minifix15', F: 'F1', name: 'Minifix 15 mm (tambor + haste)', qty: 30, unit: 'un', where: 'Corpo desmontável: laterais com piso, divisórias e travessas; frontal preso nas laterais e divisórias.' },
+    { id: 'cavilha8', F: 'F2', name: 'Cavilha 8 × 40 mm', qty: 50, unit: 'un', where: 'Junto de cada minifix (30) e nos encaixes do quadro do frontal (2 por encaixe, 16 + 4 de sobra).' },
+    { id: 'parafuso40', F: 'F3', name: 'Parafuso 4,0 × 40 mm', qty: 150, unit: 'un', where: 'Costas (40), rodapé (16), caixas das alas (16), paredes do sacrário (24), alas e sacrário pelo fundo (16), tacos da saia do tampo (20), retábulo e sacrário no tampo por baixo (14), sobra (4).' },
+    { id: 'parafuso25', F: 'F4', name: 'Parafuso 4,0 × 16 mm', qty: 50, unit: 'un', where: 'Cantoneiras do tampo (32) e cantoneiras da parede (8), sobra (10). Curto de propósito: a cantoneira tem uns 3 mm e a chapa 18 (15 no fundo do retábulo); um de 25 furaria a face de cima do tampo.' },
+    { id: 'dobradicaLatao', F: 'F5', name: 'Dobradiça de latão 2" (50 mm)', qty: 4, unit: 'un', where: 'Portas do sacrário: 2 por folha, embutidas na frente de cedro das paredes.' },
+    { id: 'fechaduraTambor', F: 'F6', name: 'Fechadura de tambor com 2 chaves', qty: 1, unit: 'un', where: 'Folha direita do sacrário, a meia altura, trancando na folha esquerda.' },
+    { id: 'ferrolhoLatao', F: 'F7', name: 'Ferrolho de latão pequeno', qty: 1, unit: 'un', where: 'Folha esquerda do sacrário, por dentro, em cima: trava no teto.' },
+    { id: 'cantoneira', F: 'F8', name: 'Cantoneira de aço em L', qty: 10, unit: 'un', where: 'Tampo nas travessas de amarração e nas laterais (8, por dentro) e retábulo na parede (2, atrás do fundo, sobre os tacos que enchem o vão de 31 mm).' },
+    { id: 'bucha8', name: 'Bucha 8 com parafuso', qty: 4, unit: 'un', where: 'Cantoneiras do retábulo na parede.' },
+    { id: 'colaPVA', name: 'Cola PVA para madeira', qty: 2, unit: 'kg', where: 'Réguas das almofadas, prateleiras e portas, encabeçamentos, molduras, aplique do losango, mísulas.' },
+    { id: 'tingidor', name: 'Tingidor nogueira clara', qty: 2, unit: 'L', where: 'Todo o cedro e as faces à vista do sarrafeado (≈ 14 m²).' },
+    { id: 'seladora', name: 'Seladora para madeira', qty: 3.6, unit: 'L', where: '2 demãos em tudo o que fica à vista.' },
+    { id: 'vernizPU', name: 'Verniz PU fosco', qty: 3.6, unit: 'L', where: '2 demãos de acabamento.' },
+    { id: 'thinner', name: 'Thinner', qty: 5, unit: 'L', where: 'Diluir seladora e verniz, limpar a pistola.' },
+    { id: 'lixa', name: 'Lixa para madeira 225 × 275 (grãos 120, 180, 220, 320)', qty: 40, unit: 'folha', where: '10 de cada grão.' }
   ];
 
-  // Ferragens desenhadas ampliadas na prancha (código, nome, detalhe, id da lista acima)
-  const hwd = [['F1', 'Minifix 15 mm', 'tambor Ø15 + haste', 'minifix'], ['F2', 'Cavilha', 'Ø8 × 30 mm', 'cavilha'], ['F3', 'Parafuso 4,0 × 40', 'Ø4 × 40 mm', 'parafuso40'],
-    ['F4', 'Parafuso de união', 'M6 + porca tambor', 'uniaoModulo'], ['F5', 'Dobradiça de latão', 'porta do sacrário', 'dobradicaSacrario'],
-    ['F6', 'Fechadura com chave', 'porta do sacrário', 'fechaduraSacrario'], ['F7', 'Sapata niveladora', 'sob o rodapé', 'nivelador']];
-
-  // Uniões desenhadas no 3D. at = posição na caixa da peça A (fração de largura, altura e fundo); ax = sentido de entrada
-  const J = [];
-  const j = (t, a, at, ax, b, n, d) => J.push({ t, a, at, ax, b, n, d });
-  // sapatas niveladoras
-  for (const [a, f] of [['M_rodL', 0.1], ['M_rodL', 0.9], ['M_rodR', 0.1], ['M_rodR', 0.9]]) j('F7', a, [0.5, 0, f], [0, -1, 0], null, null, [0, 0, 0]);
-  j('F7', 'M_rodF', [0.5, 0, 0.5], [0, -1, 0], null, null, [0, 0, -110]);
-  j('F7', 'M_rodB', [0.5, 0, 0.5], [0, -1, 0], null, null, [0, 0, 110]);
-  // parafusos de união entre módulos
-  for (const f of [0.25, 0.75]) { j('F4', 'M_sideL', [0.5, 0, f], [0, -1, 0], 'M_rodL'); j('F4', 'M_sideR', [0.5, 0, f], [0, -1, 0], 'M_rodR'); }
-  for (const f of [0.14, 0.7]) { j('F4', 'M_tampo', [0.047, 0, f], [0, -1, 0], 'M_sideL'); j('F4', 'M_tampo', [0.953, 0, f], [0, -1, 0], 'M_sideR'); }
-  for (const f of [0.25, 0.75]) j('F4', 'S_base', [f, 0, 0.5], [0, -1, 0], 'M_tampo');
-  j('F4', 'WL_base', [0.5, 0, 0.5], [0, -1, 0], 'M_tampo'); j('F4', 'WR_base', [0.5, 0, 0.5], [0, -1, 0], 'M_tampo');
-  j('F4', 'S_sideL', [0, 0.3, 0.5], [-1, 0, 0], 'WL_frz'); j('F4', 'S_sideL', [0, 0.75, 0.5], [-1, 0, 0], 'WL_arc');
-  j('F4', 'S_sideR', [1, 0.3, 0.5], [1, 0, 0], 'WR_frz'); j('F4', 'S_sideR', [1, 0.75, 0.5], [1, 0, 0], 'WR_arc');
-  // minifix
-  for (const f of [0.2, 0.8]) { j('F1', 'M_back', [0.01, f, 0.5], [-1, 0, 0], 'M_sideL', [0, 0, -1]); j('F1', 'M_back', [0.99, f, 0.5], [1, 0, 0], 'M_sideR', [0, 0, -1]); }
-  for (const f of [0.3, 0.7]) { j('F1', 'M_sideL', [0.9, 0.02, f], [1, 0, 0], 'M_inner', [0, 1, 0]); j('F1', 'M_sideR', [0.1, 0.02, f], [-1, 0, 0], 'M_inner', [0, 1, 0]); }
-  for (const f of [0.25, 0.75]) { j('F1', 'S_back', [0.03, f, 0.5], [-1, 0, 0], 'S_sideL', [0, 0, -1]); j('F1', 'S_back', [0.97, f, 0.5], [1, 0, 0], 'S_sideR', [0, 0, -1]); }
-  // parafusos 4,0 × 40
-  for (const f of [0.2, 0.5, 0.8]) { j('F3', 'M_stL', [0.6, f, 0], [0, 0, 1], 'M_sideL'); j('F3', 'M_stR', [0.4, f, 0], [0, 0, 1], 'M_sideR'); }
-  for (const f of [0.25, 0.75]) j('F3', 'M_cornF', [f, 1, 0.5], [0, 1, 0], 'M_tampo');
-  for (const f of [0.3, 0.7]) { j('F3', 'M_cornL', [0.5, 1, f], [0, 1, 0], 'M_tampo'); j('F3', 'M_cornR', [0.5, 1, f], [0, 1, 0], 'M_tampo'); }
-  for (const s of ['WL_', 'WR_']) for (const f of [0.25, 0.75]) { j('F3', s + 'arc', [f, 0.5, 0], [0, 0, 1], s + 'back'); j('F3', s + 'frz', [f, 0.5, 0], [0, 0, 1], s + 'back'); }
-  // cavilhas nos cantos em meia-esquadria
-  for (const f of [0.35, 0.7]) { j('F2', 'M_rodF', [0.012, f, 0.5], [0, 0, -1], 'M_rodL'); j('F2', 'M_rodF', [0.988, f, 0.5], [0, 0, -1], 'M_rodR'); }
-  j('F2', 'M_cornF', [0.015, 0.5, 0.5], [0, 0, -1], 'M_cornL'); j('F2', 'M_cornF', [0.985, 0.5, 0.5], [0, 0, -1], 'M_cornR');
-  // dobradiças e fechadura do sacrário
-  for (const f of [0.18, 0.82]) { j('F5', 'S_pilL', [1, f, 1], [0, 0, 1], 'S_doorL', [1, 0, 0]); j('F5', 'S_pilR', [0, f, 1], [0, 0, 1], 'S_doorR', [-1, 0, 0]); }
-  j('F6', 'S_doorR', [0.5, 0.5, 0.5], [1, 0, 0], 'S_pilR', [0, 0, 1]);
-
-  // Ordem de montagem: show = peças da malha que já aparecem; hi = destacadas neste passo.
-  // Os dois primeiros passos são de preparação: mostram só as peças do passo.
-  const W2 = ids => ['WL_', 'WR_'].flatMap(s => ids.map(i => s + i));
-  const rod = ['M_rodF', 'M_rodB', 'M_rodL', 'M_rodR'];
-  const frontal = ['M_stL', 'M_stR', 'M_railT', 'M_railB', 'M_stCL', 'M_stCR', 'M_panL', 'M_panC', 'M_panR'];
-  const caixa = ['M_sideL', 'M_sideR', 'M_inner', 'M_back'];
-  const tampo = ['M_tampo', 'M_cornF', 'M_cornB', 'M_cornL', 'M_cornR'];
-  const alas = W2(['base', 'frz', 'mid', 'arc', 'pil', 'corn', 'back']);
-  const sac = ['S_base', 'S_sideL', 'S_sideR', 'S_back', 'S_inner', 'S_pilL', 'S_pilR', 'S_corn', 'S_doorL', 'S_doorR', 'S_conopeu'];
-  const carved = ['M_panL', 'M_panC', 'M_panR', 'M_railB', ...W2(['frz', 'arc', 'pil']), 'S_doorL', 'S_doorR'];
+  // Passo a passo. show = pedaços da malha visíveis (null = todos); hi = pedaços que entram nesse passo.
+  const MOD = {
+    rod: ['rodFr', 'rodLat_E', 'rodLat_D'],
+    corpo: ['latM_E', 'latM_D'],
+    quadro: ['mExt_E', 'mExt_D', 'tSup', 'tInf', 'mInt_E', 'mInt_D'],
+    almof: ['almL_E', 'almL_D', 'almC', 'losango'],
+    tampo: ['tampo', 'coroaFr', 'coroaLat_E', 'coroaLat_D', 'corInfFr', 'corInfLat_E', 'corInfLat_D'],
+    fundo: ['fundoRet', 'baseAla_E', 'baseAla_D'],
+    friso: ['frisoAla_E', 'frisoAla_D', 'misula_E', 'misula_D', 'pratAla_E', 'pratAla_D'],
+    arc: ['arcada_E', 'arcada_D', 'corAla_E', 'corAla_D'],
+    sac: ['pisoSac', 'latSac_E', 'latSac_D', 'tetoSac'],
+    sacTop: ['corSac', 'porta_E', 'porta_D'],
+    costas: ['costas']
+  };
+  const cum = (...k) => k.flatMap(x => MOD[x]);
   const steps = [
-    { t: 'Réguas coladas', prep: true, hi: ['M_panL', 'M_panC', 'M_panR', 'S_base'], parts: [15, 16, 36, 37],
-      d: 'As almofadas são largas demais para uma tábua só. Cole as réguas de cedro alternando o desenho dos anéis visto no topo (um arco para cima, o seguinte para baixo), em grampos, e deixe 24 h. Aparelhe as almofadas para 45 mm. Faça o mesmo com a base do sacrário (36, aparelhar para 32 mm) e o chapéu da cornija do sacrário (37).' },
-    { t: 'Entalhes', prep: true, hi: carved, parts: [13, 15, 16, 23, 25, 27, 35],
-      d: 'Risque cada desenho na madeira com o compasso, pelos centros e raios da folha de traçado (seção Entalhes), e confira com o molde impresso em tamanho real. Entalhe por níveis: primeiro rebaixe o fundo (o tom mais escuro do molde), depois os níveis do meio, por último as pontas dos lóbulos e o lixamento. Ordem sugerida: frisos e arcadas, pilastras, portas, almofadas laterais e por último a almofada central.' },
-    { t: 'Rodapé', hi: rod,
-      d: 'Corte os rodapés de cedro (1 e 2) em meia-esquadria na frente e una com 2 cavilhas e cola em cada canto. Feche atrás com o rodapé de sarrafeado (3) e parafuse as 3 travessas internas (5). Cole a moldura (4) no alto. Instale as 6 sapatas niveladoras, 2 em cada travessa. O rodapé termina junto com as costas: nada passa para trás.' },
-    { t: 'Quadro do frontal', hi: frontal,
-      d: 'Faça os canais de 12 × 12 mm nos montantes e travessas. Monte o quadro a seco com as almofadas no lugar e confira o esquadro pelas diagonais. Cole só as espigas: as almofadas ficam soltas no canal, com 2 mm de folga de cada lado. Grampeie e deixe secar 24 h.' },
-    { t: 'Caixa da mesa', hi: caixa,
-      d: 'Fure as laterais (6) para minifix. Monte a caixa sobre piso plano: laterais, fundo (8), divisórias (9), travessas de cima (10). Feche com as costas (7). Cole e parafuse 4 tacos (41) no canto de dentro de cada lateral, encoste o frontal e a faixa da cornija (39) em cima dele, e parafuse pelos tacos no verso dos montantes e da faixa. Esta caixa viaja desmontada: numere as peças.' },
-    { t: 'Tampo e cornija', hi: tampo,
-      d: 'Cole o encabeçamento (18) nas bordas do tampo, com meia-esquadria nos cantos da frente. Com a caixa da mesa montada, parafuse a cornija da frente (19) na faixa (39), as laterais (20) nas laterais da mesa com o calço de 12 mm (40) no meio, e feche atrás (21). Assente o tampo por cima: a aba do encabeçamento entra no rebaixo das cornijas. Prenda o tampo por baixo nas travessas e laterais.' },
-    { t: 'Alas do retábulo', hi: alas,
-      d: 'Monte a caixa de cada ala (28 e 29) com minifix. Parafuse por dentro, de baixo para cima: base (22), friso (23), moldura do meio (24) e arcada (25). Coloque a pilastra (27) na ponta de fora, o retorno de cedro (42) no lado de fora, a cornija (26) em cima e pregue as costas de 6 mm (30).' },
-    { t: 'Sacrário', hi: sac,
-      d: 'Monte a caixa (31, 32 e 33) com cola e minifix. Cole e parafuse os montantes (34) na frente, a base (36) embaixo e a cornija (37) em cima. Encaixe as portas (35) com 2 dobradiças de latão cada, a fechadura na porta da direita e o fecho de embutir por dentro da esquerda. Instale o varão e a cortina interna (38).' },
-    { t: 'Acabamento', hi: [],
-      d: 'Com os módulos desmontados: lixe com 120 e 220 (nos entalhes, lixa dobrada e escova). Uma demão de seladora, lixa 320 leve, duas demãos de verniz fosco. Nos entalhes, aplique com pincel e tire o excesso dos fundos para não empoçar.' },
-    { t: 'Montagem no local', hi: [],
-      d: 'Nivele o rodapé com as sapatas. Monte a caixa da mesa sobre ele (com a faixa e o frontal) e prenda com 4 parafusos de união. Parafuse as cornijas e assente o tampo, preso por baixo. Ponha o sacrário no meio, encostado na parede, e prenda no tampo (2 parafusos de união) e na parede (2 buchas). Encoste as alas e una ao tampo e ao sacrário. Prenda a mesa na parede com 4 buchas.' }
+    { t: 'Rodapé', where: 'oficina', d: 'Frente e laterais de cedro em meia-esquadria, coladas e parafusadas por dentro nas 3 travessas de sarrafeado. Confira o esquadro pela diagonal. Sai da oficina montado.', show: cum('rod'), hi: MOD.rod, parts: [1, 2, 3] },
+    { t: 'Corpo da mesa, a seco', where: 'oficina', d: 'Fure os minifix e as cavilhas das laterais, piso, divisórias e travessas. Monte a seco para conferir e desmonte: no local ele é montado de novo sobre o rodapé.', show: cum('rod', 'corpo'), hi: MOD.corpo, parts: [5, 6, 7, 8] },
+    { t: 'Quadro do frontal', where: 'oficina', d: 'Montantes e travessas de cedro com canal de 10 × 12 mm e 2 cavilhas por encaixe. Monte junto com as almofadas (passo seguinte): o quadro fecha em volta delas.', show: cum('rod', 'corpo', 'quadro'), hi: MOD.quadro, parts: [9, 10, 11, 12] },
+    { t: 'Almofadas e losango', where: 'oficina', d: 'As almofadas entram soltas nos canais, sem cola, com 3 mm de folga de cada lado. Cole e aperte o quadro com grampos. Depois cole o losango na travessa de baixo.', show: cum('rod', 'corpo', 'quadro', 'almof'), hi: MOD.almof, parts: [13, 14, 15] },
+    { t: 'Tampo com cornija', where: 'oficina', d: 'Encabeçamento de cedro na chapa do tampo. Cole a saia em U embaixo da chapa e prenda com os 10 tacos por dentro (parafusos de 40, um para a saia e um para o tampo). Parafuse o enchimento de 36 mm na saia e cole as molduras da cornija: primeiro a de baixo, depois a coroa. Sai da oficina como uma peça só.', show: cum('rod', 'corpo', 'quadro', 'almof', 'tampo'), hi: MOD.tampo, parts: [16, 17, 18, 19, 20, 21] },
+    { t: 'Fundo do retábulo e caixas das alas', where: 'oficina', d: 'Filete de cedro no alto do fundo. Monte as caixas das alas (piso, lateral, teto) e parafuse pelo fundo, por trás. Cole as bases.', show: cum('rod', 'corpo', 'quadro', 'almof', 'tampo', 'fundo'), hi: MOD.fundo, parts: [22, 23, 24, 25, 26] },
+    { t: 'Friso, mísulas e prateleiras', where: 'oficina', d: 'Cole os frisos nos calços à frente das caixas, as mísulas na quina e as prateleiras por cima.', show: cum('rod', 'corpo', 'quadro', 'almof', 'tampo', 'fundo', 'friso'), hi: MOD.friso, parts: [27, 28, 29] },
+    { t: 'Arcadas e cornijas das alas', where: 'oficina', d: 'Arcadas em pé sobre as prateleiras, presas no fundo pelos calços. Cornijas por cima, parafusadas pelo fundo.', show: cum('rod', 'corpo', 'quadro', 'almof', 'tampo', 'fundo', 'friso', 'arc'), hi: MOD.arc, parts: [30, 31] },
+    { t: 'Caixa do sacrário', where: 'oficina', d: 'Base de cedro com o piso, paredes duplas e teto. Tudo colado e parafusado; o fundo é o próprio fundo do retábulo, parafusado por trás a cada 100 mm.', show: cum('rod', 'corpo', 'quadro', 'almof', 'tampo', 'fundo', 'friso', 'arc', 'sac'), hi: MOD.sac, parts: [32, 33, 34] },
+    { t: 'Cornija e portas do sacrário', where: 'oficina', d: 'Cornija por cima. Portas com 2 dobradiças de latão cada, fechadura de tambor na folha direita e ferrolho por dentro na esquerda. O retábulo sai da oficina inteiro.', show: cum('rod', 'corpo', 'quadro', 'almof', 'tampo', 'fundo', 'friso', 'arc', 'sac', 'sacTop'), hi: MOD.sacTop, parts: [35, 36] },
+    { t: 'No local: módulos no lugar', where: 'local', d: 'Rodapé nivelado (calce se o piso for torto). Corpo montado em cima com minifix; frontal preso nas laterais e divisórias. Tampo com cornija por cima, com 8 cantoneiras por dentro. Retábulo em cima do tampo, parafusado por baixo (o sacrário leva 6 parafusos). Tudo pelo lado de trás, que ainda está aberto.', show: cum('rod', 'corpo', 'quadro', 'almof', 'tampo', 'fundo', 'friso', 'arc', 'sac', 'sacTop'), hi: cum('rod', 'corpo', 'quadro', 'almof', 'tampo', 'fundo', 'friso', 'arc', 'sac', 'sacTop'), parts: [] },
+    { t: 'No local: costas e parede', where: 'local', d: 'Costas entre as laterais, parafusadas por trás. Empurre o altar para a parede e prenda o retábulo com 2 cantoneiras atrás do fundo. Depois disso os parafusos do sacrário só são alcançados afastando o altar e tirando as costas.', show: null, hi: MOD.costas, parts: [4] }
   ];
-  let acc = [];
-  steps.forEach(s => { if (s.prep) { s.show = s.hi.slice(); return; } acc = [...new Set([...acc, ...s.hi])]; s.show = acc.slice(); });
-  steps[steps.length - 1].show = null; // tudo
-  steps[steps.length - 2].show = null;
+  const STEP = {};
+  steps.forEach((s, i) => s.parts.forEach(n => (STEP[n] = i + 1)));
 
-  return { M, MAT, parts, hardware, hwd, joints: J, steps };
+  // Entalhes: medida tirada da malha (vista de frente), bloco de cedro e profundidade na CNC.
+  // model = profundidade do relevo no modelo; cnc = profundidade a usar; blank = espessura do bloco.
+  const carving = {
+    almC: { n: 14, blank: [600, 586, 44], model: 34.7, cnc: 28, scale: 0.8, faithful: 'Desenho do quadrifólio, da cruz e dos cantos, e as proporções.', approx: 'O modelo tem 35 mm de relevo; numa almofada de 44 isso deixaria só 9 mm de fundo. Use 80% da profundidade (28 mm) e fique com 16 mm de fundo.' },
+    almL: { n: 13, blank: [600, 375, 44], model: 36.1, cnc: 28, scale: 0.78, faithful: 'Os dois arcos ogivais, os pináculos e o rendilhado de cima.', approx: 'Relevo reduzido de 36 para 28 mm, pelo mesmo motivo da almofada central. A almofada esquerda é a direita espelhada.' },
+    losango: { n: 15, blank: [430, 125, 20], model: 13.5, cnc: 12, scale: 0.9, faithful: 'O contorno do losango e as 3 rosáceas.', approx: 'Relevo de 12 mm num aplique de 20: fundo de 8 mm. As folhinhas finas das rosáceas precisam de fresa de 3 mm ou acabamento à mão.' },
+    friso: { n: 27, blank: [484, 140, 40], model: 24.7, cnc: 24, scale: 1, faithful: 'Os círculos com flor de 4 pétalas, a moldura de cima e a de baixo.', approx: 'O modelo mostra 4 círculos e meio no trecho à vista; numa frente de 475 mm cabem 4 círculos inteiros se cada um tiver 108 mm. O friso esquerdo é o direito espelhado.' },
+    misula: { n: 28, blank: [140, 110, 64], model: 50.3, cnc: 50, scale: 1, faithful: 'O perfil em S e as bolinhas das pontas, vistos de lado.', approx: 'É uma peça entalhada em volta: a CNC faz as duas faces e o acabamento das quinas é à mão. A malha nessa peça é grosseira; o molde de lado é o mais confiável.' },
+    arcada: { n: 30, blank: [540, 212, 40], model: 24.2, cnc: 24, scale: 1, faithful: 'Os 5 arcos ogivais com colunas e os triângulos entre eles.', approx: 'No modelo os arcos têm 24 mm de fundo e não são vazados; dá para fazer igual, deixando 16 mm de fundo.' },
+    porta: { n: 35, blank: [365, 185, 35], model: 29.7, cnc: 15, scale: 0.5, faithful: 'O desenho do painel: as lancetas com os arcos ogivais, a flor de cima e a de baixo, e a moldura em volta.', approx: 'A porta do modelo está aberta e é mais estreita e mais alta. Os moldes e o mapa já estão na medida real de 179 × 359: tirei 58 mm do trecho reto das lancetas e alarguei 15,5 mm cada montante liso; os arcos não foram deformados. O molde usa a metade esquerda espelhada, porque a direita da malha tem a dobradiça grudada. Relevo de 15 mm no máximo (metade do modelo), para ficar 20 mm de fundo e a porta continuar leve. O entalhe vai na face de fora; a porta esquerda é a direita espelhada.' }
+  };
+
+  // O que foi esticado na malha (só em trechos lisos) e quanto.
+  const stretch = [
+    ['Corpo, rodapé, tampo e cornija', '+223,7 mm na profundidade, numa faixa lisa das laterais (de 60 mm atrás a 140 mm à frente do centro)', 'Para dar os 600 mm livres para o corporal. Os entalhes do frontal só andam para a frente, sem deformar.'],
+    ['Sacrário', '+50 mm na profundidade, na faixa lisa das paredes', 'Para o nicho ficar com ≈ 250 mm de fundo.'],
+    ['Largura', '+2,4 mm de cada lado, na faixa lisa da lateral', 'Para o tampo dar 1950 mm exatos.'],
+    ['Costas da mesa', 'Aplainadas: o quadro com 3 painéis do modelo virou chapa lisa', 'Você pediu as costas sem relevo e o mais simples possível.'],
+    ['Fundo do retábulo', 'Aplainado atrás', 'Chapa lisa de 15 mm.']
+  ];
+
+  return { M, MAT, parts, hardware, steps, STEP, carving, stretch, MOD };
 })();

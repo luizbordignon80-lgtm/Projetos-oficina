@@ -1,226 +1,173 @@
-/* Visualizador 3D do altar: carrega o GLB original, divide a própria malha em peças (recorte por planos),
-   escala para as medidas reais e desenha a vista explodida com contorno, balões e cotas. */
+/* Visualizador 3D: carrega o GLB original (conferindo a impressão digital), divide a própria malha em peças
+   (recorte exato dos triângulos pelos planos das divisas, num trabalhador em segundo plano), põe nas medidas reais
+   esticando só trechos lisos, e desenha a vista explodida com contorno, balões, eixos e ferragens. */
 window.Viewer = (() => {
-  // ---------- 1. Escala: unidades do modelo -> milímetros ----------
-  // Tampo a 1100 mm do chão. Largura e altura na proporção do modelo (K mm por unidade).
-  // A mesa ganha EZ mm de profundidade só na faixa lisa das laterais, do tampo e do rodapé
-  // (z entre ZB e ZF), para sobrar espaço do corporal na frente do sacrário. Entalhes não são esticados.
-  const K = 952.4, Y0 = -0.9015, EZ = 220, ZB = -0.30, ZF = 0.23, ZC = 100;
-  const upper = id => id[0] === 'S' || id[0] === 'W';
-  // A almofada central foi alargada de EX mm para ficar quadrada (610 × 610) e receber o quadrifólio
-  // a compasso: só a faixa central da mesa (|x| < XC) estica; o resto anda EX/2 para cada lado.
-  const XC = 0.27, EX = 96;
-  const mapX = (x, id) => upper(id) ? x * K : Math.abs(x) <= XC ? x * (K + EX / (2 * XC)) : x * K + Math.sign(x) * EX / 2;
-  const dX = (x, id) => (upper(id) || Math.abs(x) > XC ? K : K + EX / (2 * XC));
-  const mapY = y => (y - Y0) * K;
-  const mapZ = (z, id) => {
-    if (upper(id) || z <= ZB) return z * K - ZC;
-    if (z >= ZF) return z * K + EZ - ZC;
-    return z * K + EZ * (z - ZB) / (ZF - ZB) - ZC;
-  };
-  const dZ = (z, id) => (upper(id) || z <= ZB || z >= ZF ? K : K + EZ / (ZF - ZB));
+  // ---------- 1. Escala e divisas ----------
+  const S = 1100 / 1.077;                 // mm por unidade do modelo: o tampo fica a 1100 mm do chão
+  const SHA = 'ad12ef78c3e409d8e2312794d27225b7d4f0498549157c40bc0c83147bcacd8f';
+  const PARTS = ['glb/altar-1.bin', 'glb/altar-2.bin'], TOTAL = 38498008;
+  // Divisas em mm (antes de esticar): [peça, [x0,x1,y0,y1,z0,z1], semiplanos a·x+b·y+c·z >= d]. A primeira que contém o pedaço ganha.
+  const RULES = [["ignorar",[-1000000000.0,1000000000.0,-1000000000.0,1.5,-1000000000.0,1000000000.0]],["fundoRet",[-176,176,1150,1558,-1000000000.0,-280]],["fundoRet",[-790,790,1100.5,1000000000.0,-1000000000.0,-300]],["porta_E",[-342,-186,1143,1597,-113,1000000000.0]],["porta_D",[186,342,1143,1597,-113,1000000000.0]],["corSac",[-300,300,1556,1000000000.0,-170,1000000000.0]],["corSac",[-289,289,1556,1000000000.0,-300,1000000000.0]],["pisoSac",[-256,256,1100.5,1156,-300,1000000000.0]],["pisoSac",[-282,282,1143,1172,-300,1000000000.0]],["tetoSac",[-176,176,1545,1560,-300,1000000000.0]],["tetoSac",[-282,282,1545,1560,-150,1000000000.0]],["latSac_E",[-340,0,1143,1597,-300,1000000000.0]],["latSac_D",[0,340,1143,1597,-300,1000000000.0]],["baseAla_E",[-1000000000.0,0,1100.5,1156,-1000000000.0,1000000000.0]],["baseAla_D",[0,1000000000.0,1100.5,1156,-1000000000.0,1000000000.0]],["corAla_E",[-1000000000.0,0,1545,1000000000.0,-1000000000.0,1000000000.0]],["corAla_D",[0,1000000000.0,1545,1000000000.0,-1000000000.0,1000000000.0]],["pratAla_E",[-1000000000.0,0,1300,1353,-1000000000.0,1000000000.0]],["pratAla_D",[0,1000000000.0,1300,1353,-1000000000.0,1000000000.0]],["misula_E",[-819,-764,1156,1300,-213,1000000000.0]],["misula_D",[764,819,1156,1300,-213,1000000000.0]],["frisoAla_E",[-1000000000.0,0,1156,1300,-1000000000.0,1000000000.0]],["frisoAla_D",[0,1000000000.0,1156,1300,-1000000000.0,1000000000.0]],["arcada_E",[-1000000000.0,0,1353,1545,-1000000000.0,1000000000.0]],["arcada_D",[0,1000000000.0,1353,1545,-1000000000.0,1000000000.0]],["tampo",[-1000000000.0,1000000000.0,1062,1100.5,-1000000000.0,1000000000.0]],["coroaFr",[-1000000000.0,1000000000.0,1015,1062,0,1000000000.0],[[1,0,1,-636],[-1,0,1,-636]]],["coroaLat_E",[-1000000000.0,-891,1015,1062,-1000000000.0,1000000000.0]],["coroaLat_D",[891,1000000000.0,1015,1062,-1000000000.0,1000000000.0]],["corInfFr",[-1000000000.0,1000000000.0,963,1015,0,1000000000.0],[[1,0,1,-647],[-1,0,1,-647]]],["corInfLat_E",[-1000000000.0,-891,963,1015,-1000000000.0,1000000000.0]],["corInfLat_D",[891,1000000000.0,963,1015,-1000000000.0,1000000000.0]],["costas",[-891,891,-1000000000.0,1062,-1000000000.0,-300]],["latM_E",[-1000000000.0,-885,148,1062,-1000000000.0,240]],["latM_D",[885,1000000000.0,148,1062,-1000000000.0,240]],["losango",[-215,205,143,264,228,1000000000.0],[[0.0,1.0,0,138.0],[-0.65395,0.75653,0,14.41378],[-0.71984,-0.69414,0,-282.70037],[0.0,-1.0,0,-259.0],[0.67627,-0.73665,0,-290.69581],[0.61145,0.79129,0,22.13368]]],["mExt_E",[-1000000000.0,-771,148,970,-1000000000.0,1000000000.0]],["mExt_D",[771,1000000000.0,148,970,-1000000000.0,1000000000.0]],["tSup",[-771,771,857,963,-1000000000.0,1000000000.0]],["tInf",[-771,771,148,272,-1000000000.0,1000000000.0]],["mInt_E",[-410,-282,272,857,-1000000000.0,1000000000.0]],["mInt_D",[282,410,272,857,-1000000000.0,1000000000.0]],["almL_E",[-771,-410,272,857,-1000000000.0,1000000000.0]],["almL_D",[410,771,272,857,-1000000000.0,1000000000.0]],["almC",[-282,282,272,857,-1000000000.0,1000000000.0]],["rodFr",[-1000000000.0,1000000000.0,-1000000000.0,148,0,1000000000.0],[[1,0,1,-649],[-1,0,1,-649]]],["rodLat_E",[-1000000000.0,0,-1000000000.0,148,-1000000000.0,1000000000.0]],["rodLat_D",[0,1000000000.0,-1000000000.0,148,-1000000000.0,1000000000.0]]];
 
-  // ---------- 2. Regras de divisão (em unidades do modelo). A primeira regra que contém o pedaço ganha. ----------
-  const I = 9, YT = 0.258;
-  const rules = [];
-  const add = (piece, x0, x1, y0, y1, z0, z1) => rules.push({ piece, b: [x0, x1, y0, y1, z0, z1] });
-  const sideBox = (s, piece, a0, a1, y0, y1, z0, z1) => s > 0 ? add(piece, a0, a1, y0, y1, z0, z1) : add(piece, -a1, -a0, y0, y1, z0, z1);
-  add('drop', -I, I, -I, -0.9005, -I, I);                    // face de baixo (tecido vermelho, defeito do modelo)
-  // sacrário
-  add('S_corn', -0.33, 0.33, 0.874, I, -I, I);
-  add('S_corn', -0.30, 0.30, 0.79, I, -I, I);
-  add('S_doorL', -0.30, 0, 0.292, 0.79, -0.035, I);
-  add('S_doorR', 0, 0.30, 0.292, 0.79, -0.035, I);
-  add('S_base', -0.30, 0.30, YT, 0.292, -I, I);
-  add('S_conopeu', -0.165, 0.15, 0.292, 0.79, -0.2, -0.035);
-  add('S_pilL', -0.30, -0.165, 0.292, 0.79, -0.10, I);
-  add('S_pilR', 0.15, 0.30, 0.292, 0.79, -0.10, I);
-  add('S_back', -0.30, 0.30, 0.292, 0.79, -I, -0.30);
-  add('S_sideL', -0.30, -0.235, 0.292, 0.79, -I, I);
-  add('S_sideR', 0.235, 0.30, 0.292, 0.79, -I, I);
-  add('S_inner', -0.30, 0.30, 0.292, 0.79, -I, I);
-  // alas do retábulo
-  for (const s of [-1, 1]) {
-    const p = s < 0 ? 'WL_' : 'WR_';
-    sideBox(s, p + 'corn', 0.30, I, 0.79, I, -I, I);
-    sideBox(s, p + 'pil', 0.835, I, YT, 0.79, -I, I);
-    sideBox(s, p + 'back', 0.30, 0.835, YT, 0.79, -I, -0.30);
-    sideBox(s, p + 'base', 0.30, 0.835, YT, 0.35, -I, I);
-    sideBox(s, p + 'frz', 0.30, 0.835, 0.35, 0.49, -I, I);
-    sideBox(s, p + 'mid', 0.30, 0.835, 0.49, 0.56, -I, I);
-    sideBox(s, p + 'arc', 0.30, 0.835, 0.56, 0.79, -I, I);
-  }
-  // tampo e cornija
-  add('M_tampo', -I, I, 0.2185, YT, -I, I);
-  add('M_tampo', -0.80, 0.80, 0.126, YT, ZB, ZF);
-  add('M_cornF', -I, I, 0.126, 0.2185, ZF, I);
-  add('M_cornB', -I, I, 0.126, 0.2185, -I, ZB);
-  add('M_cornL', -I, -0.80, 0.126, 0.2185, -I, I);
-  add('M_cornR', 0.80, I, 0.126, 0.2185, -I, I);
-  // frontal (quadro de cedro com 3 almofadas entalhadas)
-  const FT = -0.768, FR = 0.126, PB = -0.60, PT = 0.04;
-  add('M_stL', -I, -0.75, FT, FR, ZF, I);
-  add('M_stR', 0.75, I, FT, FR, ZF, I);
-  add('M_railT', -0.75, 0.75, PT, FR, ZF, I);
-  add('M_railB', -0.75, 0.75, FT, PB, ZF, I);
-  add('M_stCL', -0.37, -0.27, PB, PT, ZF, I);
-  add('M_stCR', 0.27, 0.37, PB, PT, ZF, I);
-  add('M_panL', -0.75, -0.37, PB, PT, ZF, I);
-  add('M_panC', -0.27, 0.27, PB, PT, ZF, I);
-  add('M_panR', 0.37, 0.75, PB, PT, ZF, I);
-  // caixa da mesa
-  add('M_back', -I, I, FT, FR, -I, ZB);
-  add('M_sideL', -I, -0.80, FT, FR, -I, I);
-  add('M_sideR', 0.80, I, FT, FR, -I, I);
-  add('M_inner', -I, I, FT, FR, -I, I);
-  // rodapé
-  add('M_rodF', -I, I, -I, FT, ZF, I);
-  add('M_rodB', -I, I, -I, FT, -I, ZB);
-  add('M_rodL', -I, -0.80, -I, FT, -I, I);
-  add('M_rodR', 0.80, I, -I, FT, -I, I);
-  add('M_rodIn', -I, I, -I, FT, -I, I);
-
-  // ---------- 3. Divisão da malha ----------
-  function splitPoly(poly, ax, v, keepAbove) {
-    // divide o polígono pelo plano coord[ax] = v; devolve [lado mantido, outro lado]
-    const ins = [], out = [];
-    const n = poly.length;
-    for (let i = 0; i < n; i++) {
-      const a = poly[i], b = poly[(i + 1) % n];
-      const da = keepAbove ? a[ax] - v : v - a[ax], db = keepAbove ? b[ax] - v : v - b[ax];
-      if (da >= 0) ins.push(a); else out.push(a);
-      if ((da >= 0) !== (db >= 0)) {
-        const t = da / (da - db), c = new Array(8);
-        for (let k = 0; k < 8; k++) c[k] = a[k] + (b[k] - a[k]) * t;
-        c[8] = -1; ins.push(c); out.push(c);
-      }
-    }
-    return [ins.length >= 3 ? ins : null, out.length >= 3 ? out : null];
-  }
-
-  function splitMesh(geo) {
-    const pos = geo.attributes.position.array, nor = geo.attributes.normal.array, uv = geo.attributes.uv.array, idx = geo.index.array;
-    const ids = [...new Set(rules.map(r => r.piece))].concat(['misc']);
-    const pid = Object.fromEntries(ids.map((id, i) => [id, i]));
-    const buckets = ids.map(() => ({ tri: [], poly: [] }));
-    const R = rules.map(r => ({ p: pid[r.piece], b: r.b }));
-    const vert = i => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2], uv[i * 2], uv[i * 2 + 1], i];
-    const bbox = poly => { const b = [9, -9, 9, -9, 9, -9]; for (const v of poly) for (let k = 0; k < 3; k++) { if (v[k] < b[k * 2]) b[k * 2] = v[k]; if (v[k] > b[k * 2 + 1]) b[k * 2 + 1] = v[k]; } return b; };
-    const nt = idx.length / 3;
-    for (let t = 0; t < nt; t++) {
-      const i0 = idx[t * 3], i1 = idx[t * 3 + 1], i2 = idx[t * 3 + 2];
-      // caminho rápido: triângulo inteiro dentro da primeira regra que o toca
-      let x0 = pos[i0 * 3], x1 = x0, y0 = pos[i0 * 3 + 1], y1 = y0, z0 = pos[i0 * 3 + 2], z1 = z0;
-      for (const i of [i1, i2]) { const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
-      let done = false, ri = 0;
-      for (; ri < R.length; ri++) {
-        const b = R[ri].b;
-        if (x1 < b[0] || x0 > b[1] || y1 < b[2] || y0 > b[3] || z1 < b[4] || z0 > b[5]) continue;
-        if (x0 >= b[0] && x1 <= b[1] && y0 >= b[2] && y1 <= b[3] && z0 >= b[4] && z1 <= b[5]) { buckets[R[ri].p].tri.push(t); done = true; }
-        break;
-      }
-      if (done) continue;
-      // caminho exato: recorta o triângulo pelos planos das caixas
-      let rem = [[vert(i0), vert(i1), vert(i2)]];
-      for (; ri < R.length && rem.length; ri++) {
-        const b = R[ri].b, nrem = [];
-        for (const poly of rem) {
-          const pb = bbox(poly);
-          if (pb[1] < b[0] || pb[0] > b[1] || pb[3] < b[2] || pb[2] > b[3] || pb[5] < b[4] || pb[4] > b[5]) { nrem.push(poly); continue; }
-          let cur = poly;
-          for (let ax = 0; ax < 3 && cur; ax++) {
-            for (const above of [true, false]) {
-              if (!cur) break;
-              const v = above ? b[ax * 2] : b[ax * 2 + 1];
-              if (Math.abs(v) >= I) continue;
-              const [inn, out] = splitPoly(cur, ax, v, above);
-              if (out) nrem.push(out);
-              cur = inn;
-            }
+  // ---------- 2. Trabalhador: divide a malha e estica (roda fora da tela, a página não trava) ----------
+  function workerMain() {
+    self.onmessage = e => {
+      const { pos, nor, uv, idx, rules, S } = e.data;
+      const nv = pos.length / 3;
+      let ymin = Infinity; for (let i = 1; i < pos.length; i += 3) if (pos[i] < ymin) ymin = pos[i];
+      const P = new Float32Array(pos.length);
+      for (let i = 0; i < nv; i++) { P[i * 3] = pos[i * 3] * S; P[i * 3 + 1] = (pos[i * 3 + 1] - ymin) * S; P[i * 3 + 2] = pos[i * 3 + 2] * S; }
+      const R = rules.map(([p, b, pl]) => {
+        const planes = [];
+        if (b[0] > -1e8) planes.push([1, 0, 0, b[0]]); if (b[1] < 1e8) planes.push([-1, 0, 0, -b[1]]);
+        if (b[2] > -1e8) planes.push([0, 1, 0, b[2]]); if (b[3] < 1e8) planes.push([0, -1, 0, -b[3]]);
+        if (b[4] > -1e8) planes.push([0, 0, 1, b[4]]); if (b[5] < 1e8) planes.push([0, 0, -1, -b[5]]);
+        if (pl) for (const q of pl) planes.push(q);
+        return { p, planes };
+      });
+      const ids = [...new Set(rules.map(r => r[0]))];
+      const pid = Object.fromEntries(ids.map((id, i) => [id, i]));
+      const buckets = ids.map(() => ({ tri: [], poly: [] }));
+      const vert = i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2], nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2], uv[i * 2], uv[i * 2 + 1], i];
+      const sd = (v, q) => q[0] * v[0] + q[1] * v[1] + q[2] * v[2] - q[3];
+      function clip(poly, q) {   // [parte com sd >= 0, parte com sd < 0]
+        const ins = [], out = [], n = poly.length;
+        for (let i = 0; i < n; i++) {
+          const a = poly[i], b = poly[(i + 1) % n], da = sd(a, q), db = sd(b, q);
+          if (da >= 0) ins.push(a); else out.push(a);
+          if ((da >= 0) !== (db >= 0)) {
+            const t = da / (da - db), c = new Array(9);
+            for (let k = 0; k < 8; k++) c[k] = a[k] + (b[k] - a[k]) * t;
+            c[8] = -1; ins.push(c); out.push(c);
           }
-          if (cur) buckets[R[ri].p].poly.push(cur);
         }
-        rem = nrem;
+        return [ins.length >= 3 ? ins : null, out.length >= 3 ? out : null];
       }
-      for (const p of rem) buckets[pid.misc].poly.push(p);
-    }
-    // monta a geometria de cada peça já em milímetros
-    const stamp = new Int32Array(pos.length / 3).fill(-1), remap = new Int32Array(pos.length / 3);
-    const out = {};
-    ids.forEach((id, k) => {
-      const bk = buckets[k];
-      if (!bk.tri.length && !bk.poly.length) return;
-      const P = [], N = [], U = [], IX = [];
-      const push = v => {
-        P.push(mapX(v[0], id), mapY(v[1]), mapZ(v[2], id));
-        let nx = v[3] * K / dX(v[0], id), ny = v[4], nz = v[5] * K / dZ(v[2], id); const l = Math.hypot(nx, ny, nz) || 1;
-        N.push(nx / l, ny / l, nz / l); U.push(v[6], v[7]);
-        return P.length / 3 - 1;
-      };
-      for (const t of bk.tri) for (let j = 0; j < 3; j++) {
-        const i = idx[t * 3 + j];
-        if (stamp[i] !== k) { stamp[i] = k; remap[i] = push(vert(i)); }
-        IX.push(remap[i]);
+      const nt = idx.length / 3; let lost = 0;
+      for (let t = 0; t < nt; t++) {
+        if (t % 50000 === 0) self.postMessage({ progress: t / nt });
+        const tri = [idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]];
+        let ri = 0, done = false;
+        // caminho rápido: triângulo inteiro dentro da primeira regra que o toca
+        for (; ri < R.length; ri++) {
+          const pl = R[ri].planes; let allIn = true, out = false;
+          for (const q of pl) {
+            let nin = 0;
+            for (const i of tri) if (q[0] * P[i * 3] + q[1] * P[i * 3 + 1] + q[2] * P[i * 3 + 2] >= q[3]) nin++;
+            if (nin === 0) { out = true; break; }
+            if (nin < 3) allIn = false;
+          }
+          if (out) continue;
+          if (allIn) { buckets[pid[R[ri].p]].tri.push(t); done = true; }
+          break;
+        }
+        if (done) continue;
+        // caminho exato: recorta o triângulo pelos planos da regra; o que sobra segue para as próximas
+        let rem = [tri.map(vert)];
+        for (; ri < R.length && rem.length; ri++) {
+          const nrem = [];
+          for (const poly of rem) {
+            let cur = poly;
+            for (const q of R[ri].planes) { if (!cur) break; const [a, b] = clip(cur, q); if (b) nrem.push(b); cur = a; }
+            if (cur) buckets[pid[R[ri].p]].poly.push(cur);
+          }
+          rem = nrem;
+        }
+        lost += rem.length;
       }
-      for (const poly of bk.poly) {
-        const vi = poly.map(v => (v[8] >= 0 ? (stamp[v[8]] === k ? remap[v[8]] : (stamp[v[8]] = k, remap[v[8]] = push(v))) : push(v)));
-        for (let j = 1; j < vi.length - 1; j++) IX.push(vi[0], vi[j], vi[j + 1]);
-      }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-      g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-      g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
-      g.setIndex(P.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(IX, 1) : new THREE.Uint16BufferAttribute(IX, 1));
-      g.computeBoundingBox(); g.computeBoundingSphere();
-      out[id] = g;
-    });
-    return out;
+      // esticamento por trechos lisos (mm)
+      const DZ_MESA = 223.7, DZ_SAC = 50, DX = 1950 / 2 - 972.6, ZB = -342, ZR = -308.6;
+      const SAC = new Set(['porta', 'corSac', 'pisoSac', 'tetoSac', 'latSac']), ALA = new Set(['baseAla', 'corAla', 'pratAla', 'misula', 'frisoAla', 'arcada']);
+      const group = id => { const b = id.split('_')[0]; return SAC.has(b) ? 'sac' : ALA.has(b) ? 'ala' : b === 'costas' ? 'costas' : b === 'fundoRet' ? 'fundo' : 'mesa'; };
+      const cl = v => (v < 0 ? 0 : v > 1 ? 1 : v);
+      const out = {}, transfer = [];
+      const stamp = new Int32Array(nv).fill(-1), remap = new Int32Array(nv);
+      ids.forEach((id, k) => {
+        if (id === 'ignorar') return;
+        const bk = buckets[k]; if (!bk.tri.length && !bk.poly.length) return;
+        const g = group(id), Pp = [], N = [], U = [], IX = [];
+        const push = v => {
+          let x = v[0], y = v[1], z = v[2], nx = v[3], ny = v[4], nz = v[5];
+          const ax = Math.abs(x);
+          x += Math.sign(x) * DX * cl((ax - 820) / 20);
+          if (g === 'mesa') z += DZ_MESA * cl((v[2] + 60) / 200);
+          else if (g === 'sac') z += DZ_SAC * cl((v[2] + 200) / 50);
+          else if (g === 'costas') { z = ZB; nx = 0; ny = 0; nz = -1; }
+          else if (g === 'fundo' && v[2] < -296) { z = ZR; nx = 0; ny = 0; nz = -1; }
+          Pp.push(x, y, z); N.push(nx, ny, nz); U.push(v[6], v[7]);
+          return Pp.length / 3 - 1;
+        };
+        for (const t of bk.tri) for (let j = 0; j < 3; j++) {
+          const i = idx[t * 3 + j];
+          if (stamp[i] !== k) { stamp[i] = k; remap[i] = push(vert(i)); }
+          IX.push(remap[i]);
+        }
+        for (const poly of bk.poly) {
+          const vi = poly.map(v => (v[8] >= 0 ? (stamp[v[8]] === k ? remap[v[8]] : (stamp[v[8]] = k, remap[v[8]] = push(v))) : push(v)));
+          for (let j = 1; j < vi.length - 1; j++) IX.push(vi[0], vi[j], vi[j + 1]);
+        }
+        const o = { pos: new Float32Array(Pp), nor: new Float32Array(N), uv: new Float32Array(U), idx: new Uint32Array(IX) };
+        out[id] = o; transfer.push(o.pos.buffer, o.nor.buffer, o.uv.buffer, o.idx.buffer);
+      });
+      self.postMessage({ done: true, out, lost, ignored: buckets[pid.ignorar].tri.length + buckets[pid.ignorar].poly.length }, transfer);
+    };
   }
 
-  // ---------- 4. Caminho de montagem (deslocamento na vista explodida, mm) ----------
-  // Cada módulo sai pelo seu caminho: o rodapé desce, a caixa da mesa abre (frontal para a frente,
-  // laterais para os lados, costas para trás), o tampo com a cornija sobe, e o retábulo sobe mais:
-  // as alas abrem para os lados e o sacrário sobe no meio. Dentro de cada módulo, os entalhes saem
-  // para a frente, as cornijas para cima e as pilastras para fora.
-  const LAY = {
-    by: 520, ra: 190,                                   // rodapé: desce; frente/trás/laterais abrem
-    fz: 380, pz: 330, px: 70, ry1: 70, bk: 560, sx: 560, // frontal, almofadas, costas, laterais
-    ty: 640, tu: 260, ca: 170,                          // tampo sobe; cornija abre
-    ry: 1150, wx: 470, sy: 300,                         // retábulo sobe; alas abrem; sacrário sobe
-    wc: 190, wp: 280, wb: 330, wf: 330, wm: 0,          // ala: cornija, pilastra, costas, frente
-    sd: 330, sdx: 90, sc: 230, sb: 160, sp: 120, ss: 440, sbk: 360, sk: 150,
-    pc: 90, sf: 1, cb: 300
+  // ---------- 3. Caminho de montagem (deslocamento na vista explodida, mm) ----------
+  // Cada módulo sai na vertical (rodapé desce, tampo e retábulo sobem). Dentro dele cada peça sai pelo seu caminho:
+  // entalhes para a frente, molduras e cornijas para cima ou para fora, laterais e paredes para os lados.
+  // valores ajustados medindo quanto cada peça fica escondida atrás das outras (todas abaixo de 10%)
+  const LAY = { rodY: -366, rodFz: 340, rodLx: 641, latX: 1071, costZ: -464, costY: 102, costX: 23, qz: 606, qmx: 796, qix: 54, qy: 12, alz: 640, almLx: 511, almLy: 0, almCy: 40, losz: 620, losy: 30, tampoY: 862, coroaZ: 832, coroaY: 90, corInfZ: 33, corInfY: -485, latCx: 174, corInfLx: 217, rodLy: 0, retY: 1050, retZ: -204, fundoZ: -858, fundoY: 180, alaX: 870, baseY: -49, baseZ: 84, frisoZ: 200, misZ: 200, misX: 120, pratY: 28, pratZ: 64, arcZ: 120, arcY: 57, corAY: 537, latMy: 256, sacY: 0, pisoSY: 47, pisoSZ: 203, latSX: 211, tetoSY: -37, tetoSZ: 159, corSY: 576, portaZ: 420, portaX: 229 };
+  const MODULE = id => {
+    const b = id.split('_')[0];
+    if (/^rod/.test(b)) return 'rod';
+    if (['tampo', 'coroaFr', 'coroaLat', 'corInfFr', 'corInfLat'].includes(b)) return 'tampo';
+    if (['fundoRet', 'baseAla', 'frisoAla', 'misula', 'pratAla', 'arcada', 'corAla', 'porta', 'corSac', 'pisoSac', 'tetoSac', 'latSac'].includes(b)) return 'ret';
+    return 'corpo';
   };
-  const MOD = id => id[0] === 'S' ? 'sac' : id[0] === 'W' ? (id[1] === 'L' ? 'wL' : 'wR')
-    : /^M_rod/.test(id) ? 'base' : /^M_(tampo|corn)/.test(id) ? 'top' : 'body';
-  function groupVec(id) {
-    const P = LAY, m = MOD(id);
-    if (m === 'base') return [0, -P.by, 0];
-    if (m === 'top') return [0, P.ty, 0];
-    if (m === 'sac') return [0, P.ry + P.sy, 0];
-    if (m === 'wL') return [-P.wx, P.ry, 0];
-    if (m === 'wR') return [P.wx, P.ry, 0];
+  function moduleVec(id) {
+    const L = LAY, m = MODULE(id);
+    return m === 'rod' ? [0, L.rodY, 0] : m === 'tampo' ? [0, L.tampoY, 0] : m === 'ret' ? [0, L.retY, L.retZ] : [0, 0, 0];
+  }
+  function ownVec(id) {
+    const L = LAY, b = id.split('_')[0], s = id.endsWith('_E') ? -1 : 1;
+    switch (b) {
+      case 'rodFr': return [0, 0, L.rodFz];
+      case 'rodLat': return [s * L.rodLx, L.rodLy, 0];
+      case 'latM': return [s * L.latX, L.latMy, 0];
+      case 'costas': return [L.costX, L.costY, L.costZ];
+      case 'mExt': return [s * L.qmx, 0, L.qz];
+      case 'mInt': return [s * L.qix, 0, L.qz];
+      case 'tSup': return [0, L.qy, L.qz];
+      case 'tInf': return [0, -L.qy, L.qz];
+      case 'almL': return [s * L.almLx, L.almLy, L.alz];
+      case 'almC': return [0, L.almCy, L.alz];
+      case 'losango': return [0, L.losy, L.losz];
+      case 'tampo': return [0, 0, 0];
+      case 'coroaFr': return [0, L.coroaY, L.coroaZ];
+      case 'corInfFr': return [0, L.corInfY, L.corInfZ];
+      case 'coroaLat': return [s * L.latCx, L.coroaY, 0];
+      case 'corInfLat': return [s * L.corInfLx, L.corInfY, 0];
+      case 'fundoRet': return [0, L.fundoY, L.fundoZ];
+      case 'baseAla': return [s * L.alaX, L.baseY, L.baseZ];
+      case 'frisoAla': return [s * L.alaX, 0, L.frisoZ];
+      case 'misula': return [s * (L.alaX + L.misX), 0, L.misZ];
+      case 'pratAla': return [s * L.alaX, L.pratY, L.pratZ];
+      case 'arcada': return [s * L.alaX, L.arcY, L.arcZ];
+      case 'corAla': return [s * L.alaX, L.corAY, 0];
+      case 'pisoSac': return [0, L.pisoSY, L.pisoSZ];
+      case 'latSac': return [s * L.latSX, 0, 0];
+      case 'tetoSac': return [0, L.tetoSY, L.tetoSZ];
+      case 'corSac': return [0, L.corSY, 0];
+      case 'porta': return [s * L.portaX, 0, L.portaZ];
+    }
     return [0, 0, 0];
   }
-  function partVec(id) {
-    const P = LAY, k = id.replace(/^(M_|S_|W[LR]_)/, ''), m = MOD(id), s = (id[1] === 'L' || /L$/.test(k)) ? -1 : 1;
-    if (m === 'base') return { rodF: [0, 0, P.ra], rodB: [0, 0, -P.ra], rodL: [-P.ra, 0, 0], rodR: [P.ra, 0, 0] }[k] || [0, 0, 0];
-    if (m === 'top') return { tampo: [0, P.tu, 0], cornF: [0, 0, P.ca], cornB: [0, 0, -P.cb], cornL: [-P.ca, 0, 0], cornR: [P.ca, 0, 0] }[k] || [0, 0, 0];
-    if (m === 'body') return {
-      stL: [-(P.px + P.pc), 0, P.fz + P.pz * P.sf], stR: [P.px + P.pc, 0, P.fz + P.pz * P.sf], railT: [0, P.ry1, P.fz], railB: [0, -P.ry1, P.fz],
-      stCL: [-P.pc / 2, 0, P.fz + P.pz * P.sf], stCR: [P.pc / 2, 0, P.fz + P.pz * P.sf], panL: [-P.pc, 0, P.fz + P.pz], panC: [0, 0, P.fz + P.pz], panR: [P.pc, 0, P.fz + P.pz],
-      back: [0, 0, -P.bk], sideL: [-P.sx, 0, 0], sideR: [P.sx, 0, 0]
-    }[k] || [0, 0, 0];
-    if (m === 'sac') return {
-      corn: [0, P.sc, 0], base: [0, -P.sb, 0], doorL: [-P.sdx, 0, P.sd], doorR: [P.sdx, 0, P.sd],
-      pilL: [-P.sp, 0, P.sk], pilR: [P.sp, 0, P.sk], sideL: [-P.ss, 0, 0], sideR: [P.ss, 0, 0], back: [0, 0, -P.sbk], conopeu: [0, 0, 0]
-    }[k] || [0, 0, 0];
-    const w = id[1] === 'L' ? -1 : 1;
-    return { corn: [0, P.wc, 0], pil: [w * P.wp, 0, 0], back: [0, 0, -P.wb], base: [0, 0, P.wf], frz: [0, 0, P.wf], mid: [0, 0, P.wf], arc: [0, 0, P.wf] }[k] || [0, 0, 0];
-  }
-  function explodeVec(id) { const g = groupVec(id), l = partVec(id); return [g[0] + l[0], g[1] + l[1], g[2] + l[2]]; }
+  function explodeVec(id) { const a = moduleVec(id), b = ownVec(id); return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
   // deslocamento da peça dentro do seu módulo: é o eixo de montagem desenhado
-  function localVec(id) { return new THREE.Vector3(...partVec(id)).multiplyScalar(0.72); }
+  const ALA_B = ['baseAla', 'frisoAla', 'misula', 'pratAla', 'arcada', 'corAla'];
+  function localVec(id) { const v = new THREE.Vector3(...ownVec(id)); if (ALA_B.includes(id.split('_')[0])) v.x -= (id.endsWith('_E') ? -1 : 1) * LAY.alaX; return v.multiplyScalar(0.72); }
+
   // ---------- 5. Cena ----------
   let renderer, scene, camera, controls, wrap, svg, rtColor, rtNormal, quad, quadScene, quadCam, normalMat, lineMat;
   const pieces = {};           // id -> {mesh, geo, center, vec, mats}
@@ -276,9 +223,25 @@ window.Viewer = (() => {
     return mat;
   }
 
+  async function fetchModel(onProgress) {
+    // o modelo vai em 2 partes (o limite por arquivo é 32 MB); juntas, a impressão digital tem que bater com a do original
+    const bufs = []; let got = 0;
+    for (const url of PARTS) {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error('Não achei ' + url + ' (' + r.status + ')');
+      const rd = r.body.getReader();
+      for (;;) { const { done, value } = await rd.read(); if (done) break; bufs.push(value); got += value.length; onProgress && onProgress(got, TOTAL); }
+    }
+    const all = new Uint8Array(got); let o = 0; for (const b of bufs) { all.set(b, o); o += b.length; }
+    onProgress && onProgress(-1, 0, 'Conferindo a impressão digital do modelo…');
+    const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', all))].map(b => b.toString(16).padStart(2, '0')).join('');
+    fingerprint = { ok: h === SHA, hash: h, bytes: got };
+    return all.buffer;
+  }
+  let fingerprint = null, splitInfo = null;
   async function init(el, onProgress) {
     wrap = el;
-    renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false });
+    renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, preserveDrawingBuffer: false });
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.outputEncoding = THREE.sRGBEncoding;
     el.appendChild(renderer.domElement);
@@ -289,51 +252,45 @@ window.Viewer = (() => {
     scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8170, 0.75));
     const d1 = new THREE.DirectionalLight(0xffffff, 0.85); d1.position.set(-0.6, 1, 0.8); scene.add(d1);
     const d2 = new THREE.DirectionalLight(0xffffff, 0.3); d2.position.set(0.8, 0.4, -0.6); scene.add(d2);
-    camera = new THREE.PerspectiveCamera(22, 1, 10, 60000);
+    camera = new THREE.PerspectiveCamera(22, 1, 10, 90000);
     controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true; controls.dampingFactor = 0.12;
-    controls.minDistance = 150; controls.maxDistance = 30000; controls.zoomSpeed = 1.1;
+    controls.minDistance = 150; controls.maxDistance = 40000; controls.zoomSpeed = 1.1;
     controls.addEventListener('change', () => { dirty = true; });
     normalMat = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide });
     lineMat = darkBack(new THREE.MeshLambertMaterial({ color: 0xffffff }), true);
     quadScene = new THREE.Scene(); quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial(edgeShader));
     quadScene.add(quad);
-
     PROJ.parts.forEach(p => (p.mesh || []).forEach(m => (partOf[m] = p)));
 
-    // o modelo vem em partes (o servidor aceita arquivos de até 32 MB): baixa todas, junta e lê
-    // no artefato vem dos blobs; fora dele (servidor local, GitHub Pages) vem do altar.glb ao lado da página
-    let urls = location.hostname === 'localhost' || !window.ALTAR_GLB ? ['altar.glb'] : [].concat(ALTAR_GLB);
-    if (urls[0] !== 'altar.glb') { try { const h = await fetch(urls[0], { method: 'HEAD' }); if (!h.ok) urls = ['altar.glb']; } catch (e) { urls = ['altar.glb']; } }
-    const TOTAL = 51693484;
-    // a 1ª parte é o começo do arquivo; as outras vêm embrulhadas num .glb próprio (o dado útil é o bloco BIN)
-    const parts = []; let got = 0;
-    for (const u of urls) {
-      const r = await fetch(u); if (!r.ok) throw new Error('Falha ao baixar o modelo (' + r.status + ')');
-      const rd = r.body.getReader(), cs = []; let n = 0;
-      for (;;) { const { done, value } = await rd.read(); if (done) break; cs.push(value); n += value.length; got += value.length; onProgress && onProgress(got, Math.max(TOTAL, got)); }
-      let a = new Uint8Array(n), o = 0; for (const c of cs) { a.set(c, o); o += c.length; }
-      if (parts.length) {
-        const dv = new DataView(a.buffer), jl = dv.getUint32(12, true);
-        const len = JSON.parse(new TextDecoder().decode(a.subarray(20, 20 + jl))).buffers[0].byteLength;
-        a = a.subarray(20 + jl + 8, 20 + jl + 8 + len);
-      }
-      parts.push(a);
-    }
-    const size = parts.reduce((t, p) => t + p.length, 0), buf = new Uint8Array(size); let off = 0;
-    for (const p of parts) { buf.set(p, off); off += p.length; }
-    const gltf = await new Promise((res, rej) => new THREE.GLTFLoader().parse(buf.buffer, '', res, rej));
-    onProgress && onProgress(-1);
-    await new Promise(r => setTimeout(r, 30));
-    let src;
-    gltf.scene.traverse(o => { if (o.isMesh && !src) src = o; });
-    const geos = splitMesh(src.geometry);
+    const buf = await fetchModel(onProgress);
+    onProgress && onProgress(-1, 0, 'Abrindo o modelo…');
+    const gltf = await new Promise((res, rej) => new THREE.GLTFLoader().parse(buf, '', res, rej));
+    let src; gltf.scene.traverse(o => { if (o.isMesh && !src) src = o; });
+    const G = src.geometry;
+    onProgress && onProgress(-2, 0);
+    // a divisão roda num trabalhador em segundo plano: a página continua respondendo
+    const code = '(' + workerMain.toString() + ')()';
+    const wk = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
+    const res = await new Promise((resolve, reject) => {
+      wk.onmessage = e => { if (e.data.progress != null) onProgress && onProgress(-2, e.data.progress); else resolve(e.data); };
+      wk.onerror = e => reject(new Error(e.message || 'erro na divisão'));
+      const pos = G.attributes.position.array, nor = G.attributes.normal.array, uv = G.attributes.uv.array, idx = G.index.array;
+      wk.postMessage({ pos, nor, uv, idx, rules: RULES, S }, [pos.buffer, nor.buffer, uv.buffer, idx.buffer]);
+    });
+    wk.terminate();
+    splitInfo = { lost: res.lost, ignored: res.ignored, pieces: Object.keys(res.out).length };
     const baseMat = src.material;
     baseMat.envMapIntensity = 0.6;
     let k = 0;
-    for (const [id, g] of Object.entries(geos)) {
-      if (id === 'misc' || id === 'drop') continue;
+    for (const [id, o] of Object.entries(res.out)) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(o.pos, 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(o.nor, 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(o.uv, 2));
+      g.setIndex(new THREE.BufferAttribute(o.idx, 1));
+      g.computeBoundingBox(); g.computeBoundingSphere();
       const texMat = darkBack(baseMat.clone());
       const lm = lineMat.clone(); lm.onBeforeCompile = lineMat.onBeforeCompile; lm.customProgramCacheKey = lineMat.customProgramCacheKey;
       const idMat = new THREE.MeshBasicMaterial({ color: new THREE.Color((k + 1) / 255, 0, 0), side: THREE.DoubleSide, toneMapped: false });
@@ -345,8 +302,8 @@ window.Viewer = (() => {
       byK[k + 1] = pieces[id];
       k++;
     }
+    G.dispose();
     buildHardware();
-    window.__misc = geos.misc ? geos.misc.index.count / 3 : 0;
     renderer.domElement.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
     renderer.domElement.addEventListener('pointerup', pick);
     new ResizeObserver(resize).observe(el);
@@ -354,6 +311,7 @@ window.Viewer = (() => {
     applyState();
     frameAll(true);
     loop();
+    return { fingerprint, split: splitInfo };
   }
 
   let downAt = null;
@@ -367,9 +325,8 @@ window.Viewer = (() => {
   }
 
   function resize() {
-    if (needFit && wrap.clientWidth && wrap.clientHeight) { needFit = false; setTimeout(() => frameAll(true), 0); }
     const w = wrap.clientWidth, h = wrap.clientHeight;
-    if (!w || !h) return;
+    if (!w || !h) { dirty = true; return; } // aba escondida: espera voltar a aparecer
     renderer.setSize(w, h);
     camera.aspect = w / h; camera.updateProjectionMatrix();
     const pr = renderer.getPixelRatio(), W = Math.floor(w * pr), H = Math.floor(h * pr);
@@ -401,13 +358,8 @@ window.Viewer = (() => {
       const mat = p.mats[style];
       p.mesh.material = mat;
       // traço preto: face quase branca com sombreado leve (emissivo cinza + cor cinza), como em ref. de linha
-      mat.emissive && mat.emissive.set(hi ? (style === 'tex' ? 0x5a2a06 : 0xff7a3a) : (style === 'line' ? 0x9c9c9c : 0x000000));
-      if (style === 'line') mat.color.set(hi ? 0xffd9c2 : 0x5c5c5c);
-      if (p.decal) {
-        const dm = p.decal.mats[style]; p.decal.mesh.material = dm;
-        dm.emissive.set(hi ? (style === 'tex' ? 0x5a2a06 : 0xff7a3a) : (style === 'line' ? 0x9c9c9c : 0x000000));
-        if (style === 'line') dm.color.set(hi ? 0xffd9c2 : 0x5c5c5c);
-      }
+      mat.emissive && mat.emissive.set(hi ? (style === 'tex' ? 0x5a2a06 : 0xff7a3a) : (style === 'line' ? 0x8c8c8c : 0x000000));
+      if (style === 'line') mat.color.set(hi ? 0xffd9c2 : 0x7a7a7a);
     }
     applyHardware();
     dirty = true;
@@ -502,8 +454,6 @@ window.Viewer = (() => {
   function frameFit(dir, instant) {
     // adiado um instante: o app cria o cartão da peça / a barra do passo logo depois de chamar o visualizador
     const go = () => {
-      // palco escondido (aba do orçamento aberta): enquadra quando ele aparecer
-      if (!wrap.clientWidth || !wrap.clientHeight) { needFit = true; return; }
       let d = (dir || camera.position.clone().sub(controls.target)).clone().normalize();
       if (!isFinite(d.x) || d.lengthSq() < 0.1) d = new THREE.Vector3(...DEF_DIR).normalize();
       const f = fitPose(d);
@@ -511,7 +461,6 @@ window.Viewer = (() => {
     };
     if (instant) go(); else setTimeout(go, 0);
   }
-  let needFit = false;
   function frameAll(instant) { frameFit(instant ? new THREE.Vector3(...DEF_DIR) : null, instant); }
 
   // ---------- 7. Anotações: balões e cotas (SVG) ----------
@@ -535,13 +484,13 @@ window.Viewer = (() => {
     const W = Math.max(1, Math.ceil(wrap.clientWidth / ID_DS)), H = Math.max(1, Math.ceil(wrap.clientHeight / ID_DS));
     if (!rtId || idW !== W || idH !== H) { rtId && rtId.dispose(); rtId = new THREE.WebGLRenderTarget(W, H); idBuf = new Uint8Array(W * H * 4); idW = W; idH = H; }
     const saved = [];
-    for (const p of Object.values(pieces)) { saved.push([p, p.mesh.material, p.mesh.visible, p.decal && p.decal.mesh.material]); p.mesh.material = p.mats.id; if (p.decal) p.decal.mesh.material = p.mats.id; if (only) p.mesh.visible = p === only; }
+    for (const p of Object.values(pieces)) { saved.push([p, p.mesh.material, p.mesh.visible]); p.mesh.material = p.mats.id; if (only) p.mesh.visible = p === only; }
     const hv = hwGroup && hwGroup.visible; if (hwGroup) hwGroup.visible = false;
     renderer.setRenderTarget(rtId); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(scene, camera);
     if (hwGroup) hwGroup.visible = hv;
     renderer.readRenderTargetPixels(rtId, 0, 0, W, H, idBuf);
     renderer.setRenderTarget(null);
-    for (const [p, m, v, dm] of saved) { p.mesh.material = m; p.mesh.visible = v; if (p.decal) p.decal.mesh.material = dm; }
+    for (const [p, m, v] of saved) { p.mesh.material = m; p.mesh.visible = v; }
     // grade de cima para baixo: 0 vazio, k peça
     const g = new Uint8Array(W * H);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) g[y * W + x] = idBuf[((H - 1 - y) * W + x) * 4];
@@ -666,10 +615,9 @@ window.Viewer = (() => {
     return s;
   }
   function repr(part) {
-    // instância preferida para o balão: a que fica mais à frente e à direita na vista padrão
-    const pref = { lateral: 'R_latExt', pe: 'R_legFO', saiaFT: 'R_apF', saiaLat: 'R_apO', pilastra: 'R_pilOut', capitel: 'R_capOut',
-      baseTampo: 'R_plinth', fundoGab: 'R_back', travFS: 'R_railTop', travFI: 'R_railBot', frenteGav: 'R_dr1', puxConcha: 'R_h1' }[part.id];
-    const p = pref && pieces[pref];
+    // instância preferida para o balão: a da direita, mais perto da câmera na vista padrão
+    const id = (part.mesh || []).find(m => m.endsWith('_D'));
+    const p = id && pieces[id];
     return p && p.mesh.visible ? p : null;
   }
 
@@ -736,7 +684,6 @@ window.Viewer = (() => {
 
   // ---------- 8. Desenho ----------
   function render() {
-    if (!rtColor) { dirty = true; return; }
     const u = quad.material.uniforms;
     u.cNear.value = camera.near; u.cFar.value = camera.far;
     u.bg.value.set(style === 'tex' ? '#dedfd3' : '#ffffff');
@@ -775,26 +722,45 @@ window.Viewer = (() => {
     const dist = camera.position.distanceTo(controls.target);
     camera.near = Math.max(5, dist * 0.05); camera.far = dist * 6 + 4000; camera.updateProjectionMatrix();
     controls.update();
-    if (dirty && !busy) { dirty = false; render(); }
+    if (dirty && !busy && wrap.clientWidth > 0) { if (Math.abs(camera.aspect - wrap.clientWidth / wrap.clientHeight) > 0.01 || !isFinite(camera.aspect)) resize(); dirty = false; render(); }
   }
 
   // ---------- 9. Desenho de cada peça para as fichas (a própria malha, sozinha, vista de cima em 3/4) ----------
   // ---------- 10. Ferragens desenhadas (ampliadas), flutuando entre as peças que elas unem ----------
   // Não fazem parte do modelo: são desenhos à parte, como na prancha de referência.
   // pos = ponto da união com o móvel montado (mm); ax = sentido em que a ferragem entra; a = peça que ela atravessa
-  // ou onde fica o tambor; b = peça que recebe (null = peça interna, que não existe na malha).
-  const HW_SCALE = { F1: 3.4, F2: 3.4, F3: 3.6, F4: 3.0, F5: 2.4, F6: 2.2, F7: 2.6 };
-  // Ferragens: a lista de uniões está em data.js (PROJ.joints). Cada união é posicionada pela caixa da peça A:
-  // at = fração [0..1] da largura, altura e profundidade da peça A, já na medida real.
+  // ou onde fica presa; b = peça que recebe (null = peça interna, que não existe na malha).
+  const HW_SCALE = { F1: 3.4, F2: 3.4, F3: 3.6, F4: 3.8, F5: 2.4, F6: 2.2, F7: 2.4, F8: 2.4 };
   function hwJoints() {
-    const out = [];
-    for (const j of (PROJ.joints || [])) {
-      const pa = pieces[j.a]; if (!pa) continue;
-      const bb = pa.geo.boundingBox, f = j.at || [0.5, 0.5, 0.5];
-      const pos = [0, 1, 2].map(i => bb.min.getComponent(i) + (bb.max.getComponent(i) - bb.min.getComponent(i)) * f[i] + ((j.d || [0, 0, 0])[i]));
-      out.push({ t: j.t, pos, ax: j.ax, a: j.a, b: j.b || null, n: j.n });
+    const J = [];
+    for (const s of [-1, 1]) {
+      const S_ = s < 0 ? '_E' : '_D', X = v => s * v;
+      // F1 minifix: lateral da mesa no piso (peça interna) e frontal preso na lateral
+      J.push({ t: 'F1', pos: [X(884), 160, 250], ax: [-s, 0, 0], a: 'latM' + S_, b: null, n: [0, 1, 0] });
+      J.push({ t: 'F1', pos: [X(884), 160, -150], ax: [-s, 0, 0], a: 'latM' + S_, b: null, n: [0, 1, 0] });
+      J.push({ t: 'F1', pos: [X(884), 600, 443], ax: [0, 0, 1], a: 'latM' + S_, b: 'mExt' + S_, n: [-s, 0, 0] });
+      // F2 cavilhas: encaixes do quadro do frontal
+      J.push({ t: 'F2', pos: [X(763), 907, 459], ax: [s, 0, 0], a: 'tSup', b: 'mExt' + S_ });
+      J.push({ t: 'F2', pos: [X(763), 213, 459], ax: [s, 0, 0], a: 'tInf', b: 'mExt' + S_ });
+      J.push({ t: 'F2', pos: [X(346), 279, 459], ax: [0, -1, 0], a: 'mInt' + S_, b: 'tInf' });
+      J.push({ t: 'F2', pos: [X(346), 851, 459], ax: [0, 1, 0], a: 'mInt' + S_, b: 'tSup' });
+      // F3 parafusos 4,0 × 40: rodapé lateral na travessa interna; alas no tampo, por baixo
+      J.push({ t: 'F3', pos: [X(904), 74, 100], ax: [s, 0, 0], a: 'rodLat' + S_, b: null });
+      J.push({ t: 'F3', pos: [X(560), 1092, -250], ax: [0, 1, 0], a: 'tampo', b: 'baseAla' + S_ });
+      // F5 dobradiças de latão das portas do sacrário
+      for (const y of [1250, 1470]) J.push({ t: 'F5', pos: [X(178), y, -60], ax: [0, 0, 1], a: 'porta' + S_, b: 'latSac' + S_, n: [s, 0, 0] });
+      // F8 cantoneiras: saia do tampo na lateral da mesa (por dentro); retábulo na parede (atrás)
+      J.push({ t: 'F8', pos: [X(870), 975, 100], ax: [0, 1, 0], a: 'latM' + S_, b: 'tampo', n: [-s, 0, 0] });
+      J.push({ t: 'F8', pos: [X(560), 1560, -322], ax: [0, 0, -1], a: 'fundoRet', b: null, n: [0, 1, 0] });
     }
-    return out;
+    // F4 parafuso 4,0 × 25 da cantoneira do tampo
+    J.push({ t: 'F4', pos: [860, 990, -40], ax: [0, 1, 0], a: 'latM_D', b: 'tampo' });
+    // F3 sacrário parafusado no tampo, por baixo
+    J.push({ t: 'F3', pos: [0, 1092, -160], ax: [0, 1, 0], a: 'tampo', b: 'pisoSac' });
+    // F6 fechadura de tambor na folha direita; F7 ferrolho por dentro da folha esquerda
+    J.push({ t: 'F6', pos: [330, 1360, -40], ax: [0, 0, 1], a: 'porta_D', b: null, n: [1, 0, 0] });
+    J.push({ t: 'F7', pos: [-300, 1530, -40], ax: [0, 0, 1], a: 'porta_E', b: null, n: [0, 1, 0] });
+    return J;
   }
   function lathe(prof, seg = 14) { return new THREE.LatheGeometry(prof.map(p => new THREE.Vector2(p[0], p[1])), seg); }
   function screwGeo(L, d) {
@@ -805,59 +771,48 @@ window.Viewer = (() => {
     return lathe(pr);
   }
   function hwModel(t, mats) {
-    const g = new THREE.Group(), m = mats.metal, w = mats.wood, dk = mats.dark;
+    const g = new THREE.Group(), m = mats.metal, w = mats.wood, dk = mats.dark, br = mats.brass;
     const add = (geo, mat, x = 0, y = 0, z = 0, rx = 0, rz = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.set(rx, 0, rz); g.add(o); return o; };
-    const br = mats.brass;
-    if (t === 'F3') {
-      const L = 40;
+    if (t === 'F3' || t === 'F4') {
+      const L = t === 'F3' ? 40 : 25;
       add(screwGeo(L, 4), m, 0, -L / 2, 0);
       add(new THREE.BoxGeometry(5.2, 0.6, 0.9), dk, 0, -L / 2 - 0.05, 0); add(new THREE.BoxGeometry(0.9, 0.6, 5.2), dk, 0, -L / 2 - 0.05, 0);
     } else if (t === 'F2') {
       const pr = [[0, 0], [3.3, 0], [4, 0.8]];
-      for (let y = 3; y < 28; y += 2.5) pr.push([4, y - 1], [3.55, y - 0.4], [4, y + 0.2]);
-      pr.push([4, 29.2], [3.3, 30], [0, 30]);
-      add(lathe(pr), w, 0, -15, 0);
+      for (let y = 3; y < 38; y += 2.5) pr.push([4, y - 1], [3.55, y - 0.4], [4, y + 0.2]);
+      pr.push([4, 39.2], [3.3, 40], [0, 40]);
+      add(lathe(pr), w, 0, -20, 0);
     } else if (t === 'F1') {
-      // haste (cabeça esférica + rosca) no eixo; tambor deitado na cabeça, com a fenda
       const pr = [[0, -3.5], [2.2, -3.2], [3.5, -1.5], [3.5, 0.5], [2.2, 1.6], [2.6, 3], [2.6, 14], [3.1, 15]];
       for (let y = 17; y < 32; y += 1.6) pr.push([3, y - 0.8], [3.6, y]);
       pr.push([2, 33.5], [0, 34]);
       add(lathe(pr), m, 0, -17 + 3.5, 0);
       add(new THREE.CylinderGeometry(7.5, 7.5, 12.5, 22), m, 0, -17, 0, Math.PI / 2, 0);
       add(new THREE.BoxGeometry(11, 1.4, 1.6), dk, 0, -17, 6.3);
-    } else if (t === 'F4') {
-      // parafuso de união M6 × 60: cabeça chata, corpo com rosca e porca tambor atravessada na ponta
-      const pr = [[0, -0.01], [6.5, 0], [6.5, 3.5], [3, 3.6]];
-      for (let y = 6; y < 58; y += 1.4) pr.push([2.6, y - 0.7], [3, y]);
-      pr.push([2.4, 59.5], [0, 60]);
-      add(lathe(pr, 16), m, 0, -30, 0);
-      add(new THREE.CylinderGeometry(2.6, 2.6, 1.2, 6), dk, 0, -30.2, 0);
-      add(new THREE.CylinderGeometry(5, 5, 16, 18), m, 0, 22, 0, 0, Math.PI / 2);
-      add(new THREE.BoxGeometry(0.9, 9, 1.4), dk, 8.1, 22, 0);
     } else if (t === 'F5') {
-      // dobradiça de latão aberta: o eixo (nó) fica na vertical, as duas abas no plano da porta
-      add(new THREE.CylinderGeometry(3, 3, 50, 16), br, 0, 0, 0, 0, Math.PI / 2);
-      for (const zz of [-13, 13]) {
-        add(new THREE.BoxGeometry(50, 1.6, 22), br, 0, 0, zz);
-        for (const xx of [-15, 0, 15]) add(new THREE.CylinderGeometry(2.2, 1.2, 1.8, 12), dk, xx, 0.9, zz + Math.sign(zz) * 3);
+      // dobradiça de latão: duas abas com furos escareados e o nó (pino) no meio
+      add(new THREE.CylinderGeometry(2.6, 2.6, 50, 16), br, 0, 0, 0);
+      for (const sx of [-1, 1]) {
+        add(new THREE.BoxGeometry(17, 50, 1.6), br, sx * 10, 0, 0);
+        for (const y of [-16, 0, 16]) add(new THREE.CylinderGeometry(2.2, 1.2, 1.8, 12), dk, sx * 11, y, 0.4, Math.PI / 2, 0);
       }
     } else if (t === 'F6') {
-      // fechadura de sobrepor: caixa, testa, cilindro e chave
-      add(new THREE.BoxGeometry(50, 12, 40), br, 0, 0, 0);
-      add(new THREE.BoxGeometry(56, 2, 14), br, 0, 6.5, 22);
-      add(new THREE.CylinderGeometry(6, 6, 20, 18), br, 0, -14, 0);
-      add(new THREE.BoxGeometry(2, 3, 6), dk, 0, -24.5, 0);
-      add(new THREE.BoxGeometry(5, 3, 26), m, 0, -30, 0);
-      add(new THREE.CylinderGeometry(9, 9, 3, 18), m, 0, -30, 14, Math.PI / 2, 0);
+      // fechadura de tambor: caixa, testa e cilindro com a fenda da chave
+      add(new THREE.BoxGeometry(40, 32, 12), br, 0, 0, -6);
+      add(new THREE.BoxGeometry(3, 40, 16), br, 21, 0, -6);
+      add(new THREE.CylinderGeometry(9, 9, 20, 22), br, 0, 0, 6, Math.PI / 2, 0);
+      add(new THREE.BoxGeometry(2, 9, 1.5), dk, 0, 0, 16.2);
     } else if (t === 'F7') {
-      // sapata niveladora: barra roscada, porca e base redonda na ponta
-      const pr = [[0, -22]];
-      for (let y = -20; y < 18; y += 1.6) pr.push([3.4, y - 0.8], [4, y]);
-      pr.push([4, 18], [0, 18.2]);
-      add(lathe(pr, 14), m, 0, 0, 0);
-      add(new THREE.CylinderGeometry(7.5, 7.5, 5, 6), m, 0, -12, 0);
-      add(new THREE.CylinderGeometry(19, 21, 8, 28), dk, 0, 22, 0);
-      add(new THREE.CylinderGeometry(21, 21, 2, 28), new THREE.MeshStandardMaterial({ color: 0x2a2c2f, roughness: 0.9 }), 0, 27, 0);
+      // ferrolho: chapa, guias e o trinco com a bolinha
+      add(new THREE.BoxGeometry(18, 55, 2), br, 0, 0, 0);
+      add(new THREE.CylinderGeometry(3.2, 3.2, 70, 14), br, 0, 8, 5);
+      add(new THREE.SphereGeometry(5, 14, 10), br, 9, -12, 5);
+      for (const y of [-16, 20]) add(new THREE.BoxGeometry(12, 6, 8), br, 0, y, 3);
+    } else if (t === 'F8') {
+      // cantoneira em L com furos
+      add(new THREE.BoxGeometry(20, 40, 2.5), m, 0, 20, 0);
+      add(new THREE.BoxGeometry(20, 2.5, 40), m, 0, 0, 20);
+      for (const [x, y, z, rx] of [[0, 14, 1.4, Math.PI / 2], [0, 30, 1.4, Math.PI / 2], [0, 1.4, 14, 0], [0, 1.4, 30, 0]]) add(new THREE.CylinderGeometry(2.4, 2.4, 1, 12), dk, x, y, z, rx, 0);
     }
     return g;
   }
@@ -867,7 +822,7 @@ window.Viewer = (() => {
     const metal = new THREE.MeshStandardMaterial({ color: 0xb9bdc1, metalness: 0.55, roughness: 0.38 });
     const wood = new THREE.MeshStandardMaterial({ color: 0xd9b47c, metalness: 0, roughness: 0.8 });
     const dark = new THREE.MeshStandardMaterial({ color: 0x3c4045, metalness: 0.3, roughness: 0.6 });
-    const brass = new THREE.MeshStandardMaterial({ color: 0xc9a24a, metalness: 0.7, roughness: 0.35 });
+    const brass = new THREE.MeshStandardMaterial({ color: 0xc9a24a, metalness: 0.6, roughness: 0.35 });
     const lineM = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x9c9c9c });
     const Y = new THREE.Vector3(0, 1, 0);
     for (const j of hwJoints()) {
@@ -920,17 +875,21 @@ window.Viewer = (() => {
     for (const h of hwItems) if (h.obj.visible) {
       const p = proj(h.obj.position);
       if (p[0] < 10 || p[1] < 10 || p[0] > wrap.clientWidth - 10 || p[1] > wrap.clientHeight - 10) continue;
+      if (wrap.querySelector('.legend') && (() => { const r = wrap.querySelector('.legend').getBoundingClientRect(), w = wrap.getBoundingClientRect(); return p[0] > r.left - w.left - 30 && p[1] > r.top - w.top - 30; })()) continue;
       const sc = p[0] * 0.6 + p[1];
       if (!best[h.j.t] || sc > best[h.j.t].sc) best[h.j.t] = { p, sc };
     }
     let s = '';
-    const W = wrap.clientWidth, H = wrap.clientHeight;
+    const W = wrap.clientWidth, H = wrap.clientHeight, wr = wrap.getBoundingClientRect();
+    // caixas por cima do desenho (legenda, dica, cartões): o balão F não pode cair nelas
+    const boxes = [...wrap.querySelectorAll('.legend,.hint,.stepbar,.pcard,.tblock')].filter(el => el.offsetWidth && !el.hidden).map(el => { const r = el.getBoundingClientRect(); return [r.left - wr.left - 18, r.top - wr.top - 15, r.right - wr.left + 18, r.bottom - wr.top + 15]; });
+    const inBox = (x, y) => boxes.some(b => x > b[0] && x < b[2] && y > b[1] && y < b[3]);
     const cand = [[36, 30], [-36, 30], [36, -30], [-36, -30], [52, 0], [-52, 0], [0, 44], [0, -44], [60, 40], [-60, 40], [60, -40], [-60, -40]];
     for (const [t, { p }] of Object.entries(best)) {
       let x = p[0] + 36, y = p[1] + 30;
       for (const c of cand) {
         const cx = p[0] + c[0], cy = p[1] + c[1];
-        if (cx < 16 || cy < 13 || cx > W - 16 || cy > H - 13) continue;
+        if (cx < 16 || cy < 13 || cx > W - 16 || cy > H - 13 || inBox(cx, cy)) continue;
         if (taken.some(q => Math.abs(q[0] - cx) < q[2] + 16 && Math.abs(q[1] - cy) < q[2] + 13)) continue;
         x = cx; y = cy; break;
       }
@@ -962,7 +921,7 @@ window.Viewer = (() => {
       if (!ps.length) continue;
       all.forEach(p => (p.mesh.visible = false));
       const box0 = new THREE.Box3();
-      ps.forEach(p => { p.mesh.visible = true; p.mesh.position.set(0, 0, 0); p.mesh.material = p.mats.tex; p.mats.tex.emissive.set(0); if (p.decal) { p.decal.mesh.material = p.decal.mats.tex; p.decal.mats.tex.emissive.set(0); } box0.union(p.geo.boundingBox); });
+      ps.forEach(p => { p.mesh.visible = true; p.mesh.position.set(0, 0, 0); p.mesh.material = p.mats.tex; p.mats.tex.emissive.set(0); box0.union(p.geo.boundingBox); });
       // chapa larga deitada na bancada; peça estreita (saia, pé, travessa) em pé, vista pela face maior
       const sz0 = box0.getSize(new THREE.Vector3());
       const ord = [['x', sz0.x], ['y', sz0.y], ['z', sz0.z]].sort((p, q) => p[1] - q[1]), thin = ord[0][0];
@@ -1010,71 +969,8 @@ window.Viewer = (() => {
     return out;
   }
 
-  // ---------- 7. Entalhes: aplique do desenho a compasso ----------
-  // A peça é girada para ficar de frente (as portas do sacrário estão abertas no modelo); na face da
-  // frente entra o desenho de gothic.js. Moldes e mapa da CNC saem do desenho, não da malha.
-  const carveCache = {};
-  const ANG = { WL_pil: 0, WR_pil: 0 };   // a pilastra tem a lateral maior que a frente: força a vista de frente
-  function carveInfo(id) {
-    if (carveCache[id]) return carveCache[id];
-    const g = pieces[id].geo, pos = g.attributes.position.array, idx = g.index.array;
-    // direção da face principal: normais no plano horizontal, pesadas pela área
-    const bins = new Float64Array(360), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
-    for (let t = 0; t < idx.length; t += 3) {
-      a.fromArray(pos, idx[t] * 3); b.fromArray(pos, idx[t + 1] * 3); c.fromArray(pos, idx[t + 2] * 3);
-      b.sub(a); c.sub(a); n.crossVectors(b, c);
-      const ar = n.length(); if (!ar) continue; n.divideScalar(ar);
-      if (Math.abs(n.y) > 0.7) continue;
-      const k = ((Math.round(Math.atan2(n.x, n.z) * 180 / Math.PI) % 360) + 360) % 360;
-      bins[k] += ar * Math.hypot(n.x, n.z);
-    }
-    const sm = i => { let t = 0; for (let d = -4; d <= 4; d++) t += bins[(i + d + 360) % 360]; return t; };
-    let bi = 0; for (let i = 1; i < 360; i++) if (sm(i) > sm(bi)) bi = i;
-    let sw = 0, sa = 0; for (let d = -6; d <= 6; d++) { const w = bins[(bi + d + 360) % 360]; sw += w; sa += w * d; }
-    const deg = (bi > 180 ? bi - 360 : bi) + (sw ? sa / sw : 0);
-    const ang = id in ANG ? ANG[id] : Math.abs(deg) < 2 ? 0 : deg * Math.PI / 180;
-    const ctr = g.boundingBox.getCenter(new THREE.Vector3());
-    const holder = new THREE.Group(), mesh = new THREE.Mesh(g, null);
-    mesh.position.copy(ctr).negate(); holder.add(mesh); holder.rotation.y = -ang; holder.updateMatrixWorld(true);
-    // caixa exata depois de girar
-    const box = new THREE.Box3(), v = new THREE.Vector3(), mw = mesh.matrixWorld;
-    for (let i = 0; i < pos.length; i += 3) box.expandByPoint(v.fromArray(pos, i).applyMatrix4(mw));
-    const info = { id, ang, holder, mesh, box, size: box.getSize(new THREE.Vector3()) };
-    carveCache[id] = info;
-    return info;
-  }
-  // Aplique do desenho a compasso na face da frente da peça: um plano com a madeira sombreada, o normal map
-  // e o traço (para o estilo de linha). Fica preso à peça, então acompanha a vista explodida e os passos.
-  function decal(id, d) {
-    const p = pieces[id]; if (!p) return;
-    const info = carveInfo(id), b = info.box, bw = b.max.x - b.min.x, bh = b.max.y - b.min.y;
-    const w = Math.min(d.w, bw), h = Math.min(d.h, bh);
-    const ox = d.at && d.at[0] != null ? d.at[0] : (bw - w) / 2, oy = d.at && d.at[1] != null ? d.at[1] : (bh - h) / 2;
-    const x0 = b.min.x + ox, x1 = x0 + w, yT = b.max.y - oy, yB = yT - h;
-    const pos = p.geo.attributes.position.array, mw = info.mesh.matrixWorld, v = new THREE.Vector3(), zs = [];
-    for (let i = 0; i < pos.length; i += 3) { v.fromArray(pos, i).applyMatrix4(mw); if (v.x >= x0 && v.x <= x1 && v.y >= yB && v.y <= yT) zs.push(v.z); }
-    zs.sort((x, y) => x - y);
-    const z = (zs.length ? zs[Math.floor((zs.length - 1) * 0.995)] : b.max.z) + 0.6;
-    const geo = new THREE.PlaneGeometry(w, h);
-    geo.translate((x0 + x1) / 2, (yT + yB) / 2, z);
-    geo.rotateY(info.ang);
-    const ctr = p.geo.boundingBox.getCenter(new THREE.Vector3());
-    geo.translate(ctr.x, ctr.y, ctr.z);
-    const T = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (srgb) t.encoding = THREE.sRGBEncoding; return t; };
-    const tex = new THREE.MeshStandardMaterial({ map: T(d.tex, true), normalMap: T(d.normal), roughness: 0.74, metalness: 0, envMapIntensity: 0.6 });
-    const lt = T(d.line, true);
-    const line = new THREE.MeshLambertMaterial({ map: lt, emissiveMap: lt, color: 0x5c5c5c, emissive: 0x9c9c9c });
-    if (p.decal) { p.mesh.remove(p.decal.mesh); p.decal.mesh.geometry.dispose(); }
-    const m = new THREE.Mesh(geo, style === 'line' ? line : tex);
-    p.mesh.add(m);
-    p.decal = { mesh: m, mats: { tex, line } };
-    dirty = true;
-  }
-  function carveSize(id) { const i = carveInfo(id), b = i.box; return { w: b.max.x - b.min.x, h: b.max.y - b.min.y, d: i.size.z, ang: i.ang * 180 / Math.PI }; }
-
   let isolatedPart = null;
   return {
-    decal, carveSize,
     init,
     setStyle(s) { style = s; applyState(); },
     setExplode(t) { explodeT = explodeTo = t; applyState(); },
@@ -1089,7 +985,7 @@ window.Viewer = (() => {
     thumbs,
     isolate(part) {
       isolatedPart = part;
-      isolated = part && part.mesh && part.mesh.length ? [part.mesh.find(m => pieces[m]) ].filter(Boolean) : null;
+      isolated = part && part.mesh && part.mesh.length ? [part.mesh.find(m => m.endsWith('_D') && pieces[m]) || part.mesh.find(m => pieces[m])].filter(Boolean) : null;
       if (part && (!isolated || !isolated.length)) isolated = null;
       stepState = null; applyState();
       if (isolated) frameFit(new THREE.Vector3(0.75, 0.5, 0.9));
@@ -1108,7 +1004,7 @@ window.Viewer = (() => {
     onPick(cb) { onPickCb = cb; },
     // ajuste fino das distâncias da explosão (diagnóstico)
     layout(o) { if (o) { Object.assign(LAY, o); for (const p of Object.values(pieces)) { p.vec.set(...explodeVec(p.id)).multiplyScalar(0.72); p.local = localVec(p.id); } applyState(); } return Object.assign({}, LAY); },
-    pieces, occlusion, cam: () => ({ pos: camera.position.toArray(), target: controls.target.toArray() }), debug: () => ({ misc: window.__misc, n: Object.keys(pieces).length, tris: Object.fromEntries(Object.entries(pieces).map(([k, p]) => [k, p.geo.index.count / 3])) }),
+    pieces, occlusion, cam: () => ({ pos: camera.position.toArray(), target: controls.target.toArray() }), debug: () => ({ split: splitInfo, fingerprint, n: Object.keys(pieces).length, tris: Object.fromEntries(Object.entries(pieces).map(([k, p]) => [k, p.geo.index.count / 3])) }),
     redraw() { dirty = true; },
     snapshot() { render(); return renderer.domElement.toDataURL('image/jpeg', 0.85); }
   };

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moldes do altar gótico — tamanho real</title>
+<meta name="claude:search" content="Moldes de entalhe em tamanho real, divididos em folhas A4 com cruzes de junção e régua de 10 cm, para imprimir em escala 100% e colar na madeira.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#e9e8e2;color:#111;font:16px/1.5 Barlow,system-ui,sans-serif}
+button,.btn{font:600 15px Barlow,sans-serif;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid #bbb;background:#fff;color:#111;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button.pri{background:#111;color:#fff;border-color:#111}
+.row{display:flex;gap:8px;flex-wrap:wrap}.small{font-size:14px}
+select{font:16px Barlow,sans-serif;min-height:44px;padding:6px 10px;border-radius:10px}
+.molds{padding:16px}
+.mbar{position:sticky;top:0;z-index:2;background:#fff;border-radius:12px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;justify-content:space-between;box-shadow:0 2px 12px #0002;margin-bottom:16px}
+.mbar .small{color:#555;flex:1 1 300px}
+.molds button{background:#fff;color:#111;border-color:#bbb}.molds button.pri{background:#111;color:#fff;border-color:#111}
+.msheet{background:#fff;width:210mm;min-height:297mm;margin:0 auto 16px;padding:10mm;box-shadow:0 2px 10px #0002}
+.mhead{font:600 3.6mm/1.2 Barlow,sans-serif;height:8mm;color:#000}
+.mwin{position:relative;width:190mm;height:250mm;overflow:hidden;outline:0.25mm solid #000}
+.mwin img{position:absolute;max-width:none;image-rendering:pixelated}
+.mx{position:absolute;width:8mm;height:8mm;margin:-4mm;pointer-events:none}
+.mx[style*="right"]{margin-right:-4mm}.mx[style*="bottom"]{margin-bottom:-4mm}
+.mx::before,.mx::after{content:"";position:absolute;background:#000;left:50%;top:0;width:0.3mm;height:100%}
+.mx::after{left:0;top:50%;width:100%;height:0.3mm}
+.mov{position:absolute;background:repeating-linear-gradient(45deg,#0000 0 2mm,#0001 2mm 2.6mm);pointer-events:none}
+.mruler{display:block;margin-top:3mm}
+@media print{
+  @page{size:A4;margin:0}
+  body{background:#fff}.molds{padding:0}.noprint{display:none!important}
+  .msheet{margin:0;box-shadow:none;break-after:page;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="molds" id="molds"><div class="mbar noprint"><b id="mt">Moldes em tamanho real</b><span class="small">Imprima em A4 com escala 100% (“tamanho real”, sem ajustar à página). Junte as folhas pelas cruzes, com 10 mm de sobreposição.</span><div class="row"><select id="pick" aria-label="Peça"></select><button class="pri" id="mPrint">Imprimir</button></div></div><div id="sheets"></div></div>
+<script src="data.js"></script>
+<script src="carve.js"></script>
+<script src="moldes.js"></script>
+<script>
+{
+  const P = window.PROJ, CV = window.CARVE || {}, $ = i => document.getElementById(i);
+  const keys = Object.keys(P.carving).filter(k => CV[k] && CV[k].molde);
+  $('pick').innerHTML = keys.map(k => `<option value="${k}">${MOLDES.title(k)}</option>`).join('');
+  const show = () => {
+    const k = keys.includes(location.hash.slice(1)) ? location.hash.slice(1) : keys[0];
+    $('pick').value = k; $('mt').innerHTML = 'Moldes em tamanho real · ' + MOLDES.title(k);
+    $('sheets').innerHTML = MOLDES.sheets(k);
+  };
+  $('pick').onchange = () => { location.hash = $('pick').value; };
+  $('mPrint').onclick = () => { try { window.print(); } catch (e) {} };
+  addEventListener('hashchange', show); show();
+}
+</script>
+</body>
+</html>

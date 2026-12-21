@@ -113,11 +113,17 @@
 .legend .lc{display:grid;gap:3px}
 .legend .mats{grid-template-columns:auto;gap:3px}
 
-/* altar: palco mais alto (o móvel é alto) e legenda embaixo da prancha, fora do desenho */
-.stage{height:min(calc(100vh - 140px),940px);min-height:560px}
-.plist{max-height:min(calc(100vh - 140px),940px)}
-.plist li{padding:1px 4px}
-.sheetx > .legend{position:static;display:flex;flex-wrap:wrap;gap:6px 28px;background:none;border:0;border-top:2px solid #1b1d19;margin-top:8px;padding:8px 2px 6px;pointer-events:auto}
-.sheetx > .legend .lc{display:flex;flex-wrap:wrap;gap:4px 22px}
-.sheetx > .legend .mats{display:flex;flex-wrap:wrap;gap:4px 16px}
-@media(max-width:700px){.stage{height:min(78vh,640px);min-height:440px}}
+/* altar: prancha mais alta para caber as 36 peças e as ferragens */
+@media(min-width:1001px){.stage,.plist{height:auto}.stage{height:clamp(720px,calc(100vh - 190px),920px)}.plist{max-height:clamp(720px,calc(100vh - 190px),920px)}}
+.plist .fh{font:700 13px "Barlow Condensed";text-transform:uppercase;border-top:1.5px solid #1b1d19;padding-top:6px;margin-top:6px;cursor:default}
+.plist li.hw{cursor:default;align-items:center}
+.plist li.hw b{font-size:13px}
+.plist .k.hwk{background:#55616b;color:#fff;font-size:12px}
+.hint{left:12px;transform:none}
+.plist li{padding-block:1px}
+.plist li.hwgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;cursor:default;padding:2px 0}
+.plist li.hwgrid div{display:flex;gap:5px;align-items:center;justify-content:flex-end;text-align:right}
+.plist li.hwgrid div .k{order:2;flex:none;width:24px;height:24px}
+.plist li.hwgrid b{font-size:12.5px;line-height:1.05}
+@media(max-width:1000px){.plist li.hwgrid{grid-column:1/-1;grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}.plist li.hwgrid div{justify-content:flex-start;text-align:left}.plist li.hwgrid div .k{order:0}}
+.stage:has(.pcard) .legend{display:none}

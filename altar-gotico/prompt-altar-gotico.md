@@ -180,3 +180,26 @@ COMO TRABALHAR
   - zero erros.
 - O modelo é pesado: mostre o carregamento com barra de progresso, e a página não pode travar.
 - Entregue tudo num artifact e diga com honestidade o que ficou bom e o que ainda está limitado.
+
+---
+
+Modelos anexados: Meshy_AI_Gothic_Carved_Wooden_Altar_Cabinet_20261221_generate.glb e Meshy_AI_Gothic_Carved_Wooden_Altar_Cabinet_20261221_texture.glb
+
+
+
+ALtura do altar até o tampo, onde o sacerdote celebra, é de 110 cm.
+Espaço para colocar o corporal é 60 cm. 
+Se tiver mais algua pergunta, me faça antes de fazer o projeto.
+Quero que você faça bem feito! Sem preguiça! Todas as medidas devem estar exatas.
+
+---
+
+## Decisões tomadas durante o projeto
+
+- Modelo usado: o A, `Meshy_AI_Gothic_Carved_Wooden_Altar_Cabinet_20261221_texture.glb` (é ele que está em `glb/`, dividido em 2 partes).
+- Tampo a 1100 mm do chão, sem degrau; 600 mm livres na frente do sacrário para o corporal.
+- Traseira encostada na parede, o mais simples e barata possível. O altar tem que passar numa porta normal.
+- Cidade: Cuiabá e Várzea Grande, frete incluso no preço.
+- Orçamento: R$ 60/h, lucro 30%, impostos 6%, desgaste 5%, à vista −5%, até 10× sem juros, prazo 45 dias úteis, entalhes na CNC terceirizada.
+- Divisão das peças revisão B (36 tipos) aprovada; interior do sacrário em currupixá, sem forro de madeira.
+- Portas do sacrário na medida real para fechar no vão (179 × 359 × 35, vão de 352 × 363), apesar do 3D.
