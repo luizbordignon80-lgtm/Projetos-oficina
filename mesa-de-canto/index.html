@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesa de canto — projeto</title>
+<meta name="claude:search" content="Projeto de execução de uma mesa de canto de pernas cabriolé com conchas entalhadas, de 594 × 594 mm e 600 mm de altura, feito a partir de um modelo 3D: vista explodida com balões numerados em textura ou traço preto, peça isolada com cotas, fichas de corte, entalhes com mapa de relevo e moldes em tamanho real, plano de corte de sarrafeado de currupixá e tábuas de cedro rosa, ferragens, montagem passo a passo e verificações de uso e transporte. Uma segunda aba simula o orçamento e compara preços de lojas online.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="viewer.css">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#dedfd3,#141612);--paper:light-dark(#f3f2ea,#1d201b);--ink:light-dark(#1b1d19,#e9e7dc);
+  --mute:light-dark(#5c6056,#a3a698);--line:light-dark(#b9bbad,#3a3e35);--acc:light-dark(#d9481f,#ff7b4f);
+  --wood:light-dark(#8a4f2a,#d49a6a);--ok:light-dark(#2f6b3a,#7fcf8c);--card:light-dark(#ecebe2,#22251f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;font-weight:700}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:6px}h3{font-size:21px;font-weight:600}
+p{margin:.3em 0 .8em}a{color:var(--acc)}
+button,input,select{font:inherit;color:inherit}
+input,select{font-size:16px;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{cursor:pointer;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--paper);padding:8px 14px;font-weight:600}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.band{padding-block:clamp(26px,4vw,56px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+header{background:var(--ink);color:var(--bg);padding:18px max(4vw,16px) 0}
+header .in{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:flex-end;justify-content:space-between}
+header p{opacity:.78;margin:4px 0 14px}
+nav{display:flex;gap:4px}
+nav a{display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border-radius:10px 10px 0 0;color:inherit;text-decoration:none;font-family:"Barlow Condensed";font-size:21px;font-weight:600;opacity:.7}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink);opacity:1}
+.tab[hidden]{display:none}
+/* seções */
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--mute);border-bottom:2px solid var(--ink);padding:6px 8px;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}
+td.n{font:700 18px "Barlow Condensed";white-space:nowrap}
+td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--card)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:50%;border:2.4px solid;vertical-align:-1px;margin-right:6px;background:var(--paper)}
+.tag{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:20px;padding:0 8px;white-space:nowrap}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-top:14px}
+.check{background:var(--paper);border-radius:10px;padding:14px 16px;border-left:5px solid var(--ok)}
+.check.warn{border-left-color:var(--acc)}
+.check b{font:600 19px "Barlow Condensed";display:block}
+.check p{margin:4px 0 0;font-size:15px}
+.big{font:700 clamp(30px,4vw,44px)/1 "Barlow Condensed";color:var(--acc)}
+.fichas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px;margin-top:12px;align-items:start}
+.ficha{background:var(--paper);border-radius:10px;padding:10px 12px;border-top:5px solid;display:grid;gap:4px}
+.ficha.done{opacity:.55}
+.ficha .h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ficha .h b{font:700 18px "Barlow Condensed"}
+.ficha .dims{font:600 20px "Barlow Condensed";font-variant-numeric:tabular-nums}
+.ficha .boxes{display:flex;flex-wrap:wrap;gap:4px}
+.ficha .boxes label{display:inline-grid;place-content:center;width:44px;height:44px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:13px;background:var(--bg)}
+.ficha .boxes input{position:absolute;opacity:0;pointer-events:none}
+.ficha .boxes label:has(input:checked){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ficha .boxes label:has(input:focus-visible){outline:3px solid var(--acc)}
+.prog{height:10px;background:var(--paper);border-radius:5px;overflow:hidden;margin:8px 0}
+.prog i{display:block;height:100%;background:var(--ok)}
+.matrow{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:14px 0 6px}
+.matrow label{display:grid;gap:2px;font-size:14px;color:var(--mute)}
+.matrow input{width:110px}
+.matrow input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--ink)}
+.sheets{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:14px}
+.sheet{background:var(--paper);border-radius:10px;padding:10px}
+.sheet{overflow-x:auto}.sheet svg{width:100%;min-width:760px;height:auto;display:block}.sheets.one{grid-template-columns:minmax(0,900px)}.sheet .cap{position:sticky;left:0}
+.sheet .cap{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);margin-bottom:4px}
+.steps{display:grid;gap:8px;counter-reset:s;padding:0;margin:12px 0 0;list-style:none}
+.steps li{background:var(--paper);border-radius:10px;padding:12px 14px;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:start}
+.steps li .k{font:700 28px/1 "Barlow Condensed";color:var(--acc)}
+.steps li b{font:600 19px "Barlow Condensed"}
+.steps li p{margin:2px 0 0;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+/* orçamento */
+.bud{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:28px;align-items:start}
+.bud>div:last-child{position:sticky;top:12px}
+#mtable{font-size:14px}#mtable td:first-child{min-width:150px}
+.total small.warnline{background:#f2c230;color:#1b1d19;opacity:1;padding:5px 9px;border-radius:6px;margin-top:8px}
+@media(max-width:900px){.bud{grid-template-columns:minmax(0,1fr)}}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:10px}
+.fields label{display:grid;gap:2px;font-size:14px;color:var(--mute)}
+.total{background:var(--ink);color:var(--bg);border-radius:14px;padding:20px}
+.total .price{font:700 clamp(40px,6vw,60px)/1 "Barlow Condensed"}
+.total small{display:block;opacity:.75;font-size:14px}
+.total .bars{margin-top:14px;display:grid;gap:6px}
+.total .bars div{display:grid;grid-template-columns:120px minmax(0,1fr) 90px;gap:8px;align-items:center;font-size:14px}
+.total .bars i{display:block;height:10px;border-radius:5px;background:var(--acc)}
+.total .bars span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+td input{min-height:38px;padding:4px 8px;width:100px}
+td select{min-height:38px;padding:4px 6px;max-width:190px}
+.best,.best a{color:var(--ok);font-weight:700}
+.small{font-size:14px;color:var(--mute)}
+details{background:var(--paper);border-radius:10px;padding:10px 14px;margin-top:10px}
+summary{cursor:pointer;font-weight:600}
+
+/* fichas das peças */
+.prow{justify-content:space-between;margin-top:14px}
+.ptitle{font:700 clamp(24px,3vw,32px)/1.1 "Barlow Condensed"}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 18px}
+.filters button{border-radius:30px;padding:8px 18px;background:var(--paper)}
+.filters button.on{background:var(--ink);color:var(--bg)}
+.filters .sep{width:1px;background:var(--line);margin:0 4px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.pc{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px}
+.pc.done{opacity:.6}
+.pc .thumb{background:var(--card);border-radius:10px;aspect-ratio:16/9;display:grid;place-items:center;overflow:hidden;cursor:pointer}
+.pc .thumb img,.pc .thumb svg{max-width:92%;max-height:92%;display:block}
+.ph{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.pc h3{font-size:24px;font-weight:700}
+.pc .grp{font-size:15px;color:var(--mute)}
+.qty{flex:none;background:#f2c230;color:#1b1d19;font:700 18px/1 "Barlow Condensed";padding:7px 10px;border-radius:8px;white-space:nowrap}
+.dm{display:grid;grid-template-columns:auto auto auto auto auto auto;justify-content:start;align-items:baseline;column-gap:6px}
+.dm b{font:700 clamp(28px,3vw,34px)/1 "Barlow Condensed";font-variant-numeric:tabular-nums}
+.dm i{font-style:normal;color:var(--mute);font-size:20px}
+.dm em{font-style:normal;color:var(--mute);font-size:16px}
+.dm span{grid-row:2;font-size:13px;color:var(--mute);text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);border-radius:30px;padding:3px 11px;font-size:14px;background:var(--bg);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.chip.hl{border:2px solid #f2c230}
+button.chip{min-height:30px;font-weight:500;cursor:pointer}
+.cutl{font-size:14px;margin:0;padding-left:18px}
+.boxes{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.boxes label{display:inline-grid;place-content:center;min-width:44px;height:44px;padding:0 8px;border:1.5px dashed var(--mute);border-radius:8px;cursor:pointer;font:600 16px "Barlow Condensed";background:var(--bg)}
+.boxes input{position:absolute;opacity:0;pointer-events:none}
+.boxes label:has(input:checked){background:var(--ok);color:#fff;border:1.5px solid var(--ok)}
+.boxes label:has(input:focus-visible){outline:3px solid var(--acc)}
+.boxes .small{margin-left:6px}
+.pc details{margin:0;padding:6px 10px;background:var(--bg)}
+.pc details p{font-size:15px;margin:6px 0 2px}
+.pc .go{align-self:flex-start;margin-top:auto}
+.stats{display:flex;flex-wrap:wrap;gap:18px 48px;margin:22px 0 6px}
+.stats div b{display:block;font:700 clamp(34px,4vw,46px)/1 "Barlow Condensed"}
+.stats div span{font-size:15px;color:var(--mute)}
+.sheet .cap b{color:var(--ink)}
+.sheets.boards{grid-template-columns:minmax(0,1fr)}
+.steps .sp{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.steps .sp img{height:44px;width:auto;background:var(--card);border-radius:6px;padding:2px}
+
+/* entalhes */
+.cvs{display:grid;gap:22px;margin-top:16px}
+.cv{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.cvfig{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:14px;align-items:stretch}
+.cv.wide .cvfig{grid-template-columns:minmax(0,1fr)}
+.cvfig figure{margin:0;display:flex;flex-direction:column;gap:6px;min-width:0}
+.cvfig figcaption{font-size:13px;color:var(--mute)}
+.cvphoto img{width:100%;flex:1 1 auto;min-height:0;max-height:640px;object-fit:contain;background:#f4f1ea;border-radius:10px;display:block}
+.cvtec .dwg{flex:1 1 auto;display:grid;align-items:center}.cvtec .dwg img{max-height:920px}
+.cv.wide .cvtec .dwg img{max-height:none}#cv-perfilM .cvtec .dwg img,#cv-perfilQ .cvtec .dwg img{max-height:620px}
+
+.ofn{display:block;margin-top:3px;max-width:420px}.warnt{color:#e08a3c}
+.dwg{display:block;width:100%;padding:8px;background:#fff;border:1px solid #cfccc2;border-radius:10px;cursor:zoom-in;color:#111;min-height:0;text-align:center}
+.dwg img{width:100%;height:auto;max-height:480px;object-fit:contain;display:block;margin:0 auto}
+.dwg.conj img{max-height:none}.dwg.conj{padding:14px}
+.nofit{color:var(--acc);font-weight:600}
+#ctable th:first-child,#ctable td:first-child{position:sticky;left:0;z-index:1;background:var(--card);min-width:132px;max-width:46vw}
+.dwg span{display:block;font-size:13px;font-weight:600;margin-top:4px;color:#444}
+.dwgz{position:fixed;inset:0;z-index:80;background:#e9e8e2;display:flex;flex-direction:column;color:#111}
+.dwgz[hidden]{display:none}
+.dwgbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:10px 14px;background:#fff;border-bottom:1px solid #cfccc2}
+.dwgbar b{flex:1 1 200px}.dwgbar .small{color:#555}.dwgbar button{background:#fff;color:#111;border:1px solid #bbb;min-width:44px}
+.dwgpan{flex:1 1 auto;min-height:0;overflow:auto;padding:12px;display:flex}
+.dwgpan img{display:block;margin:auto;background:#fff;flex:none;height:auto;box-shadow:0 2px 14px #0002}
+.row.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.row.two .go{width:100%}
+#cv-joelho .cvfig,#cv-voluta .cvfig,#cv-perna .cvfig{grid-template-columns:minmax(0,.62fr) minmax(0,1.38fr);align-items:start}
+@media(max-width:860px){.cvfig,#cv-joelho .cvfig,#cv-voluta .cvfig,#cv-perna .cvfig{grid-template-columns:minmax(0,1fr)}.cvphoto img{max-height:420px}}
+.cvnums{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+.cvnums div{background:var(--bg);border-radius:10px;padding:8px 10px}
+.cvnums b{display:block;font:700 24px/1.1 "Barlow Condensed";font-variant-numeric:tabular-nums}
+.cvnums span{font-size:13px;color:var(--mute)}
+.relief{margin:0;background:#111;border-radius:10px;padding:8px}
+.relief img{width:100%;height:auto;display:block;max-height:420px;object-fit:contain}
+.relief figcaption{color:#ddd;font-size:13px;margin-top:6px}
+.cvphoto .relief{margin-top:8px;display:block}.cvphoto .relief img{max-height:none;background:#111;border-radius:6px}
+a.btn{display:inline-flex;align-items:center;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--paper);padding:8px 14px;font-weight:600;color:inherit;text-decoration:none}
+.chkh{grid-column:1/-1;margin:22px 0 -4px;font-size:22px}
+.chkh:first-child{margin-top:0}
+.notice{background:var(--paper);border-left:5px solid #f2c230;border-radius:10px;padding:12px 16px;margin:12px 0}
+.fp{font-size:13px;color:var(--mute);margin-top:6px}
+/* moldes */
+.molds{position:fixed;inset:0;z-index:50;background:#e9e8e2;overflow:auto;padding:16px;color:#111}
+.molds[hidden]{display:none}
+.mbar{position:sticky;top:0;z-index:2;background:#fff;border-radius:12px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;justify-content:space-between;box-shadow:0 2px 12px #0002;margin-bottom:16px}
+.mbar .small{color:#555;flex:1 1 300px}
+.molds button,.molds .btn{background:#fff;color:#111;border-color:#bbb}.molds button.pri{background:#111;color:#fff;border-color:#111}
+.msheet{background:#fff;width:210mm;min-height:297mm;margin:0 auto 16px;padding:10mm;box-shadow:0 2px 10px #0002}
+.mhead{font:600 3.6mm/1.2 Barlow,sans-serif;height:8mm;color:#000}
+.mwin{position:relative;width:190mm;height:250mm;overflow:hidden;outline:0.25mm solid #000}
+.mwin img{position:absolute;max-width:none}
+.mx{position:absolute;width:8mm;height:8mm;margin:-4mm;pointer-events:none}
+.mx::before,.mx::after{content:"";position:absolute;background:#000;left:50%;top:0;width:0.3mm;height:100%;transform:translateX(-50%)}
+.mx::after{left:0;top:50%;width:100%;height:0.3mm;transform:translateY(-50%)}
+.mln{position:absolute;pointer-events:none}
+.mln.h{left:0;right:0;height:0;border-top:0.3mm dashed #000;margin-top:-0.15mm}
+.mln.v{top:0;bottom:0;width:0;border-left:0.3mm dashed #000;margin-left:-0.15mm}
+.mcut{position:absolute;display:block;pointer-events:none}
+.mtx{position:absolute;right:14mm;font:600 3mm/1 Barlow,sans-serif;color:#000;background:#fff;padding:0 1mm}
+.mruler{display:block;margin-top:3mm}
+@media print{
+  @page{size:A4;margin:0}
+  body.printmolds>*:not(#molds){display:none!important}
+  body.printmolds .molds{position:static;padding:0;background:#fff;overflow:visible}
+  body.printmolds .noprint{display:none!important}
+  body.printmolds .msheet{margin:0;box-shadow:none;break-after:page;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.stack td.num{text-align:start}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="in">
+    <div>
+      <h1>Mesa de canto com conchas entalhadas</h1>
+      <p>594 × 594 mm de tampo · 600 mm de altura · 598 mm de concha a concha · cedro rosa entalhado e sarrafeado de currupixá</p>
+    </div>
+    <nav aria-label="Abas">
+      <a href="#projeto" id="t-projeto" aria-current="page">Projeto e corte</a>
+      <a href="#orcamento" id="t-orcamento">Orçamento</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="tab" id="projeto">
+  <div class="stagewrap">
+    <div class="tools" id="tools">
+      <div class="seg" role="group" aria-label="Montado ou explodido"><button id="mMont">Montado</button><button id="mExp" class="on">Explodido</button></div>
+      <label>Afastar <input type="range" id="exp" min="0" max="1" step="0.01" value="1" aria-label="Afastar as peças"></label>
+      <div class="seg"><button id="bStep" class="acc">▶ Passo a passo</button></div>
+      <div class="seg" role="group" aria-label="Vistas"><button id="v34" class="on">3D</button><button id="vF">Frente</button><button id="vS">Lado</button><button id="vT">Topo</button></div>
+      <div class="seg" role="group" aria-label="Estilo"><button id="sTex" class="on">Textura</button><button id="sLine">Traço</button></div>
+      <label class="ck"><input type="checkbox" id="bBal" checked> Balões</label>
+      <label class="ck"><input type="checkbox" id="bAx" checked> Eixos</label>
+      <label class="ck"><input type="checkbox" id="bHw" checked> Ferragens</label>
+      <div class="seg" role="group" aria-label="Zoom"><button id="zIn" aria-label="Aproximar">+</button><button id="zOut" aria-label="Afastar a câmera">−</button><button id="zFit" title="Enquadrar tudo" aria-label="Enquadrar tudo">⤢</button></div>
+    </div>
+    <div class="sheetx" id="sheet">
+      <div class="shead">
+        <div><h2>Vista explodida: mesa de canto 600 mm</h2><span>Medidas em mm: comprimento × largura × espessura</span></div>
+        <div class="r"><b id="sumline"></b><span>Des. MCA-600 · Rev. A · escala livre</span></div>
+      </div>
+      <div class="sbody">
+        <ol class="plist" id="plistL" aria-label="Peças 1 a 4"></ol>
+        <div class="stage" id="stage">
+          <div class="load" id="load"><b id="loadmsg">Carregando o modelo 3D…</b><div class="bar"><i id="loadbar"></i></div><span class="small" id="loadsub">44,9 MB</span></div>
+          <div class="hint" id="hint">Arraste para girar · role para aproximar · clique numa peça para isolar</div>
+          <div class="legend" id="legend"></div>
+        </div>
+        <div class="under" id="under"></div>
+        <ol class="plist r" id="plistR" aria-label="Peças 5 a 8 e ferragens"></ol>
+      </div>
+    </div>
+    <p class="fp in" id="fp"></p>
+  </div>
+
+  <div class="band" id="conjunto" style="background:var(--card)"><div class="in">
+    <h2>Desenho do conjunto</h2>
+    <p>A mesa montada, com as medidas de fora, e três cortes que mostram como as peças se encontram: o taco com os parafusos, a cantoneira do tampo e o canto da perna com as espigas. O número no círculo é o da peça. Clique para ampliar.</p>
+    <button class="dwg conj" data-dwg="img/conjunto.svg" data-t="Desenho do conjunto · mesa de canto 594 × 594 × 600"><img src="img/conjunto.svg" alt="Desenho técnico da mesa montada: vista de frente, vista de cima, cortes A–A e B–B do tampo com a saia e corte C–C do canto"><span>Ampliar o desenho</span></button>
+  </div></div>
+
+  <div class="band" id="pecas"><div class="in">
+    <h2>Peças</h2>
+    <p class="small">Uma ficha por peça, com o desenho tirado do seu modelo. Marque cada unidade quando cortar. O taco de união é a única peça que não existe no modelo: aparece desenhado como tábua e marcado “interna”. As medidas do cedro são finais; o plano de corte soma a sobra para aplainar.</p>
+    <div class="row prow"><b id="progtxt" class="ptitle"></b><span id="progpct" class="small"></span></div>
+    <div class="prog"><i id="progbar"></i></div>
+    <div class="filters" id="filters" role="group" aria-label="Filtrar peças"></div>
+    <div class="cards" id="cards"></div>
+    <div class="row" style="margin-top:14px"><button id="resetCuts">Desmarcar todas</button></div>
+  </div></div>
+
+  <div class="band" id="entalhes" style="background:var(--card)"><div class="in">
+    <h2>Entalhes</h2>
+    <p>Todo entalhe é em cedro rosa maciço, na própria peça: nada é aplicado. Cada ficha traz a frente tirada do seu modelo, a madeira bruta, a profundidade, o mapa de relevo para a CNC (claro = alto) e os moldes em tamanho real para imprimir em A4. No fim vão os perfis da moldura cavada e do quadro do tampo.</p>
+    <div class="cvs" id="carvings"></div>
+  </div></div>
+
+  <div class="band" id="plano"><div class="in">
+    <h2>Plano de corte</h2>
+    <p>Sarrafeado de currupixá em chapa de 18 mm e cedro rosa em tábua bruta de 5 cm: uma espessura só de cada. Ajuste a chapa, a tábua, a serra, o refilo e a sobra para aplainar: o desenho se refaz na hora. Peça marcada como cortada aparece riscada.</p>
+    <div class="matrow" id="allowRow"></div>
+    <div class="row"><button id="copyCuts" class="pri">Copiar lista de cortes</button><button id="copyCsv">Copiar como planilha</button></div>
+    <div class="stats" id="stats"></div>
+    <div id="layouts"></div>
+  </div></div>
+
+  <div class="band" style="background:var(--card)"><div class="in">
+    <h2>Ferragens e consumíveis</h2>
+    <div class="scroll"><table class="stack" id="htable"></table></div>
+  </div></div>
+
+  <div class="band"><div class="in">
+    <h2>Passo a passo da montagem</h2>
+    <p class="small">“Ver no 3D” anima o passo lá em cima: o que já foi montado fica fechado e as peças do passo entram no lugar com as ferragens. Os 8 primeiros passos são na oficina; o último, no local.</p>
+    <ol class="steps" id="steps"></ol>
+  </div></div>
+
+  <div class="band" style="background:var(--card)"><div class="in">
+    <h2>Verificações</h2>
+    <p class="small">Verde: está certo. Laranja: tem um ponto de atenção, explicado no cartão.</p>
+    <div class="checks" id="checks"></div>
+    <h3 style="margin-top:30px">O que foi esticado no modelo, e onde a peça real é diferente do 3D</h3>
+    <p class="small">Nada foi esticado: o modelo inteiro foi só ampliado por igual até dar 600 mm de altura. A tabela mostra as diferenças pequenas entre o 3D e a medida real de cada peça.</p>
+    <div class="scroll"><table class="stack" id="stretch"></table></div>
+  </div></div>
+</section>
+
+<section class="tab" id="orcamento" hidden>
+  <div class="band"><div class="in bud">
+    <div>
+      <h2>Material</h2>
+      <p class="small" id="matsrc"></p>
+      <div class="scroll"><table class="stack" id="mtable"></table></div>
+
+      <h2 style="margin-top:28px">Mão de obra</h2>
+      <div class="fields" id="labor"></div>
+      <div id="cncbox" style="margin-top:14px"></div>
+
+      <h2 style="margin-top:28px">Custos e condições</h2>
+      <div class="fields">
+        <label>Frete do material e entrega (R$)<input type="number" id="frete" value="200" min="0" step="10"></label>
+        <label>Desgaste de ferramentas (% da mão de obra)<input type="number" id="desg" value="5" min="0" step="0.5"></label>
+        <label>Lucro (%)<input type="number" id="lucro" value="30" min="0" step="1"></label>
+        <label>Impostos (% do preço)<input type="number" id="imp" value="6" min="0" step="0.5"></label>
+        <label>Desconto à vista (%)<input type="number" id="desc" value="5" min="0" step="0.5"></label>
+        <label>Parcelas<input type="number" id="parc" value="10" min="1" max="24" step="1"></label>
+        <label>Juros por parcela (% ao mês)<input type="number" id="juros" value="0" min="0" step="0.1"></label>
+        <label>Prazo de entrega (dias úteis)<input type="number" id="prazo" value="45" min="1" step="1"></label>
+        <label>Nome do cliente<input type="text" id="cliente" placeholder="ex.: Maria Souza" autocomplete="off"></label>
+      </div>
+      <p class="small">O frete vai embutido no preço, como você pediu. Horas, frete e porcentagens são para começar: troque pelos seus.</p>
+    </div>
+    <div>
+      <div class="total" id="total"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="pri" id="copyWpp">Copiar orçamento para WhatsApp</button>
+        <button id="copyShop">Copiar lista de compras</button>
+      </div>
+    </div>
+  </div></div>
+  <div class="band" style="background:var(--card)"><div class="in">
+    <h2>Comparação de lojas</h2>
+    <p id="cmpsrc" class="small"></p>
+    <div class="scroll"><table id="ctable"></table></div>
+    <div class="checks" id="cmptotals"></div>
+    <p class="small" id="blocked" style="margin-top:14px"></p>
+    <p class="small" id="pnotes"></p>
+  </div></div>
+</section>
+</main>
+<div class="molds" id="molds" hidden role="dialog" aria-label="Moldes em tamanho real"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="data.js"></script>
+<script src="carve.js"></script>
+<script src="moldes.js"></script>
+<script src="prices.js"></script>
+<script src="viewer.js"></script>
+<script src="app.js"></script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
