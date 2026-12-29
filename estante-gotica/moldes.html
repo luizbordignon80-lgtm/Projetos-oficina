@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moldes da estante gótica — tamanho real</title>
+<meta name="claude:search" content="Moldes de entalhe em tamanho real, divididos em folhas A4 com linha e cruzes de emenda e régua de 10 cm, para imprimir em escala 100% e colar na madeira.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#e9e8e2;color:#111;font:16px/1.5 Barlow,system-ui,sans-serif}
+button,.btn{font:600 15px Barlow,sans-serif;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid #bbb;background:#fff;color:#111;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button.pri{background:#111;color:#fff;border-color:#111}
+.row{display:flex;gap:8px;flex-wrap:wrap}.small{font-size:14px}
+select{font:16px Barlow,sans-serif;min-height:44px;padding:6px 10px;border-radius:10px}
+.molds{padding:16px}
+.mbar{position:sticky;top:0;z-index:2;background:#fff;border-radius:12px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;justify-content:space-between;box-shadow:0 2px 12px #0002;margin-bottom:16px}
+.mbar .small{color:#555;flex:1 1 300px}
+.molds button{background:#fff;color:#111;border-color:#bbb}.molds button.pri{background:#111;color:#fff;border-color:#111}
+.msheet{background:#fff;width:210mm;min-height:297mm;margin:0 auto 16px;padding:10mm;box-shadow:0 2px 10px #0002}
+.mhead{font:600 3.6mm/1.2 Barlow,sans-serif;height:8mm;color:#000}
+.mwin{position:relative;width:190mm;height:250mm;overflow:hidden;outline:0.25mm solid #000}
+.mwin img{position:absolute;max-width:none;}
+.mx{position:absolute;width:8mm;height:8mm;margin:-4mm;pointer-events:none}
+.mx::before,.mx::after{content:"";position:absolute;background:#000;left:50%;top:0;width:0.3mm;height:100%;transform:translateX(-50%)}
+.mx::after{left:0;top:50%;width:100%;height:0.3mm;transform:translateY(-50%)}
+.mln{position:absolute;pointer-events:none}
+.mln.h{left:0;right:0;height:0;border-top:0.3mm dashed #000;margin-top:-0.15mm}
+.mln.v{top:0;bottom:0;width:0;border-left:0.3mm dashed #000;margin-left:-0.15mm}
+.mcut{position:absolute;display:block;pointer-events:none}
+.mtx{position:absolute;right:14mm;font:600 3mm/1 Barlow,sans-serif;color:#000;background:#fff;padding:0 1mm}
+.mruler{display:block;margin-top:3mm}
+@media print{
+  @page{size:A4;margin:0}
+  body{background:#fff}.molds{padding:0}.noprint{display:none!important}
+  .msheet{margin:0;box-shadow:none;break-after:page;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="molds" id="molds"><div class="mbar noprint"><b id="mt">Moldes em tamanho real</b><span class="small">Imprima em A4 com escala 100% (“tamanho real”, sem ajustar à página). Quando houver mais de uma folha, corte a de cima na linha tracejada e encoste esse corte na linha tracejada da folha de baixo, cruz com cruz.</span><div class="row"><select id="pick" aria-label="Peça"></select><button class="pri" id="mPrint">Imprimir</button><a class="btn" href="moldes.pdf" download="estante-gotica-moldes-A4.pdf">Baixar tudo em PDF</a><a class="btn" href="index.html">Voltar ao projeto</a></div></div><div id="sheets"></div></div>
+<script src="data.js"></script>
+<script src="carve.js"></script>
+<script src="moldes.js"></script>
+<script>
+{
+  const P = window.PROJ, CV = window.CARVE || {}, $ = i => document.getElementById(i);
+  const keys = Object.keys(P.carving).filter(k => CV[k] && CV[k].molde);
+  $('pick').innerHTML = keys.map(k => `<option value="${k}">${MOLDES.title(k)}</option>`).join('');
+  const show = () => {
+    const k = keys.includes(location.hash.slice(1)) ? location.hash.slice(1) : keys[0];
+    $('pick').value = k; $('mt').innerHTML = 'Moldes em tamanho real · ' + MOLDES.title(k);
+    $('sheets').innerHTML = MOLDES.sheets(k);
+  };
+  $('pick').onchange = () => { location.hash = $('pick').value; };
+  $('mPrint').onclick = () => { try { window.print(); } catch (e) {} };
+  addEventListener('hashchange', show); show();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+window.CARVE = {
+  "rend": { "front": "frente-rend.webp", "tec": "tec-rend.svg", "relief": "relevo-rend.png", "clean": "relevo-rend-limpo.png", "relMm": [209, 246, 44], "molde": "molde-rend.svg", "moldeMm": [225, 250] },
+  "nicho": { "front": "frente-nicho.webp", "tec": "tec-nicho.svg", "relief": "relevo-nicho.png", "clean": "relevo-nicho-limpo.png", "relMm": [88, 183, 44], "molde": "molde-nicho.svg", "moldeMm": [104, 212] },
+  "ogivaL": { "front": "frente-ogivaL.webp", "tec": "tec-ogivaL.svg", "relief": "relevo-ogivaL.png", "clean": "relevo-ogivaL-limpo.png", "relMm": [85, 348, 44], "molde": "molde-ogivaL.svg", "moldeMm": [170, 370] },
+  "torreao": { "front": "frente-torreao.webp", "tec": "tec-torreao.svg", "relief": "relevo-torreao.png", "clean": "relevo-torreao-limpo.png", "relMm": [86, 139, 50], "molde": "molde-torreao.svg", "moldeMm": [170, 166] },
+  "torre": { "front": "frente-torre.webp", "tec": "tec-torre.svg", "relief": "relevo-torre.png", "clean": "relevo-torre-limpo.png", "relMm": [94, 223, 47], "molde": "molde-torre.svg", "moldeMm": [186, 242] },
+  "arco": { "front": "frente-arco.webp", "tec": "tec-arco.svg", "molde": "molde-arco.svg", "moldeMm": [405, 396], "vazias": [3, 4] },
+  "cume": { "front": "frente-cume.webp", "tec": "tec-cume.svg", "molde": "molde-cume.svg", "moldeMm": [269, 216] },
+  "mont": { "front": "frente-mont.webp", "tec": "tec-mont.svg", "molde": "molde-mont.svg", "moldeMm": [150, 344] },
+  "pilastra": { "front": "frente-pilastra.webp", "tec": "tec-pilastra.svg", "molde": "molde-pilastra.svg", "moldeMm": [186, 170] },
+  "coluna": { "front": "frente-coluna.webp", "tec": "tec-coluna.svg", "molde": "molde-coluna.svg", "moldeMm": [150, 96] },
+  "pedestal": { "front": "frente-pedestal.webp", "tec": "tec-pedestal.svg", "molde": "molde-pedestal.svg", "moldeMm": [150, 156],
+    "extra": [{ "molde": "molde-pedestal_lado.svg", "moldeMm": [104, 156], "t": "visto do lado" }] },
+  "perfilB": { "front": "frente-perfilB.webp", "tec": "tec-perfilB.svg", "molde": "molde-perfilB.svg", "moldeMm": [186, 96] },
+  "perfilR": { "front": "frente-perfilR.webp", "tec": "tec-perfilR.svg", "molde": "molde-perfilR.svg", "moldeMm": [186, 150] },
+  "ogiva": { "front": "frente-ogiva.webp", "tec": "tec-ogiva.svg", "molde": "molde-ogiva.svg", "moldeMm": [186, 168] },
+  "cornija": { "front": "frente-cornija.webp", "tec": "tec-cornija.svg", "molde": "molde-cornija.svg", "moldeMm": [186, 190] },
+  "soco": { "front": "frente-soco.webp", "tec": "tec-soco.svg", "molde": "molde-soco.svg", "moldeMm": [370, 126],
+    "extra": [{ "molde": "molde-soco_pe.svg", "moldeMm": [154, 126], "t": "pé da frente" }] }
+};
